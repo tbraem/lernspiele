@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wortartenfangen</title>
+  <style>
+    :root {
+      /* Klassische Game-Boy-Farbpalette */
+      --gb-shell: #3b4237;
+      --gb-bezel: #222720;
+      --gb-lightest: #cadc9f;
+      --gb-light: #9bbc0f;
+      --gb-mid: #8bac0f;
+      --gb-dark: #306230;
+      --gb-darkest: #0f380f;
+      --gb-alert: #9e2a2b;
+      --gb-red: #dc2626;
+      --gb-led: #ef4444;
+      --gb-flash: #f4fce3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      image-rendering: pixelated;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--gb-bezel);
+      color: var(--gb-darkest);
+      font-family: "Courier New", Courier, "Lucida Console", monospace;
+    }
+
+    /* Äusserer Game-Boy-Rahmen */
+    .gb-frame {
+      height: 100vh;
+      width: 100%;
+      padding: 8px;
+      background: var(--gb-shell);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .gb-bezel {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--gb-bezel);
+      border: 4px solid #161a14;
+      border-radius: 8px 8px 24px 8px;
+      padding: 8px 10px 10px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 2px #4c5547;
+    }
+
+    .gb-top-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 0 2px;
+      color: #a3b18a;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .gb-led-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gb-led {
+      width: 8px;
+      height: 8px;
+      background: var(--gb-led);
+      border: 1px solid #7f1d1d;
+      box-shadow: 0 0 6px var(--gb-led);
+    }
+
+    /* LCD-Bildschirm */
+    .lcd-screen {
+      flex: 1 1 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--gb-lightest);
+      border: 4px solid var(--gb-darkest);
+      overflow: hidden;
+      box-shadow: inset 0 0 14px rgba(15, 56, 15, 0.25);
+    }
+
+    /* Feines LCD-Pixelraster */
+    .lcd-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 56, 15, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 56, 15, 0.06) 1px, transparent 1px);
+      background-size: 4px 4px;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* HUD im Bildschirm */
+    .hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--gb-mid);
+      border-bottom: 4px solid var(--gb-darkest);
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pixel-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--gb-lightest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 2px 2px 0 var(--gb-darkest);
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--gb-dark);
+      text-transform: uppercase;
+    }
+
+    .hearts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .heart-svg {
+      width: 19px;
+      height: 18px;
+      shape-rendering: crispEdges;
+    }
+
+    .heart-svg.lost {
+      opacity: 0.28;
+      filter: grayscale(1);
+    }
+
+    .target-banner {
+      flex: 1 1 auto;
+      max-width: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--gb-darkest);
+      color: var(--gb-lightest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 3px 3px 0 var(--gb-dark);
+      padding: 3px 10px 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .target-banner.finishing {
+      animation: bannerBlink 0.45s steps(2) infinite;
+    }
+
+    @keyframes bannerBlink {
+      0% { box-shadow: 3px 3px 0 var(--gb-dark); }
+      100% { box-shadow: 0 0 0 2px var(--gb-flash), 3px 3px 0 var(--gb-dark); }
+    }
+
+    .target-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gb-light);
+      line-height: 1.1;
+    }
+
+    .target-wordclass {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.25;
+      color: var(--gb-lightest);
+    }
+
+    .switch-bar-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 5px;
+      background: var(--gb-dark);
+    }
+
+    .switch-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--gb-lightest);
+      transform-origin: left center;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--gb-lightest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 2px 2px 0 var(--gb-darkest);
+      color: var(--gb-darkest);
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    /* Spielfeld */
+    .stage-wrapper {
+      flex: 1 1 auto;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .playfield {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #cadc9f 0%, #b4c986 82%, #8bac0f 82%, #8bac0f 100%);
+    }
+
+    /* Hintergrund-Drache im Spiel */
+    .bg-dragon-wrap {
+      position: absolute;
+      left: 16px;
+      bottom: 46px;
+      width: 112px;
+      height: 88px;
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 0.2s steps(3), transform 0.15s steps(2);
+    }
+
+    .bg-dragon-wrap.breathing {
+      opacity: 0.68;
+      transform: translateY(-2px);
+    }
+
+    .bg-dragon-svg {
+      width: 100%;
+      height: 100%;
+      shape-rendering: crispEdges;
+    }
+
+    /* Feuer-Layer hinter den Wörtern */
+    .dragon-fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3;
+    }
+
+    /* Effekt-Layer für Feuerwerk & Fänger-Funken */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 14;
+    }
+
+    .fx-particle {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .fx-ring {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: 4px solid var(--gb-darkest);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    /* Pixel-Bodenlinie */
+    .ground-stripe {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 10px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--gb-darkest) 0px,
+        var(--gb-darkest) 12px,
+        var(--gb-dark) 12px,
+        var(--gb-dark) 24px
+      );
+      border-top: 3px solid var(--gb-darkest);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Dekorative Pixel-Wolken */
+    .pixel-cloud {
+      position: absolute;
+      opacity: 0.24;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Fallende Wort-Blöcke */
+    .word-chip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 7px 13px;
+      background: var(--gb-lightest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 3px 3px 0 rgba(15, 56, 15, 0.55), inset 0 -3px 0 var(--gb-mid);
+      color: var(--gb-darkest);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: transform;
+      z-index: 6;
+    }
+
+    .word-chip.fade-out {
+      transition: opacity 0.22s steps(4);
+      opacity: 0;
+    }
+
+    /* Retro-Fänger */
+    .catcher {
+      position: absolute;
+      bottom: 14px;
+      left: 0;
+      height: 32px;
+      background: var(--gb-darkest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 3px 3px 0 rgba(15, 56, 15, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      will-change: transform;
+      z-index: 10;
+    }
+
+    .catcher::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: -3px;
+      width: 10px;
+      height: 9px;
+      background: var(--gb-darkest);
+    }
+
+    .catcher::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: -3px;
+      width: 10px;
+      height: 9px;
+      background: var(--gb-darkest);
+    }
+
+    .catcher-inner {
+      width: calc(100% - 8px);
+      height: calc(100% - 8px);
+      background: var(--gb-dark);
+      border: 2px solid var(--gb-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.08s linear;
+    }
+
+    .catcher-label {
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gb-lightest);
+    }
+
+    .catcher.hit-good {
+      background: var(--gb-flash);
+      border-color: var(--gb-darkest);
+      box-shadow:
+        0 0 0 3px var(--gb-flash),
+        0 0 18px var(--gb-flash),
+        3px 3px 0 rgba(15, 56, 15, 0.5);
+      animation: catcherPop 0.24s steps(4);
+    }
+
+    .catcher.hit-good::before,
+    .catcher.hit-good::after {
+      background: var(--gb-flash);
+    }
+
+    .catcher.hit-good .catcher-inner {
+      background: var(--gb-flash);
+      border-color: var(--gb-darkest);
+    }
+
+    .catcher.hit-good .catcher-label {
+      color: var(--gb-darkest);
+    }
+
+    @keyframes catcherPop {
+      0% { bottom: 14px; }
+      35% { bottom: 10px; }
+      75% { bottom: 17px; }
+      100% { bottom: 14px; }
+    }
+
+    .catcher.hit-bad {
+      background: var(--gb-alert);
+      border-color: var(--gb-alert);
+    }
+
+    .catcher.hit-bad .catcher-inner {
+      background: #fca5a5;
+      border-color: var(--gb-alert);
+    }
+
+    .catcher.hit-bad .catcher-label {
+      color: var(--gb-alert);
+    }
+
+    /* Punkte-Popup */
+    .float-pop {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--gb-darkest);
+      background: var(--gb-flash);
+      border: 2px solid var(--gb-darkest);
+      padding: 1px 6px;
+      pointer-events: none;
+      z-index: 16;
+      animation: popUp 0.6s steps(6) forwards;
+    }
+
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -38px); }
+    }
+
+    /* Wechsel- & Feier-Anzeige */
+    .switch-notice {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--gb-darkest);
+      color: var(--gb-lightest);
+      border: 4px solid var(--gb-lightest);
+      outline: 4px solid var(--gb-darkest);
+      box-shadow: 6px 6px 0 rgba(15, 56, 15, 0.5);
+      padding: 14px 24px;
+      text-align: center;
+      z-index: 18;
+      display: none;
+      min-width: 240px;
+      max-width: 88%;
+    }
+
+    .switch-notice.visible {
+      display: block;
+    }
+
+    .switch-notice.celebrate {
+      background: var(--gb-lightest);
+      color: var(--gb-darkest);
+      border-color: var(--gb-darkest);
+      outline-color: var(--gb-flash);
+      animation: noticeBounce 0.35s steps(4);
+    }
+
+    .switch-notice.celebrate .switch-notice-sub {
+      color: var(--gb-dark);
+    }
+
+    @keyframes noticeBounce {
+      0% { transform: translate(-50%, -50%) scale(0.85); }
+      60% { transform: translate(-50%, -50%) scale(1.06); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .switch-notice-sub {
+      font-size: 0.76rem;
+      color: var(--gb-light);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    .switch-notice-main {
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 56, 15, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 550px;
+      background: var(--gb-lightest);
+      border: 4px solid var(--gb-darkest);
+      box-shadow: 6px 6px 0 var(--gb-darkest), inset 0 0 0 3px var(--gb-mid);
+      padding: 16px 18px;
+      text-align: center;
+    }
+
+    .card-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 6px;
+      color: var(--gb-darkest);
+    }
+
+    .card-subtitle {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--gb-dark);
+      line-height: 1.38;
+      margin-bottom: 12px;
+    }
+
+    /* Titelbildschirm Drachen-Bühne */
+    .title-stage {
+      position: relative;
+      width: 100%;
+      height: 124px;
+      background: linear-gradient(180deg, #b4c986 0%, #9bbc0f 78%, #306230 78%, #306230 100%);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: inset 0 0 0 2px var(--gb-mid);
+      margin: 10px 0 14px;
+      overflow: hidden;
+    }
+
+    .title-dragon-wrap {
+      position: absolute;
+      left: 24px;
+      bottom: 14px;
+      width: 112px;
+      height: 88px;
+      z-index: 3;
+      transition: transform 0.14s steps(2);
+    }
+
+    .title-dragon-wrap.breathing {
+      transform: translateY(-2px);
+    }
+
+    .title-fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    /* Schwierigkeitsauswahl (5 Stufen) */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .diff-btn {
+      min-height: 50px;
+      padding: 6px 10px;
+      background: var(--gb-lightest);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 3px 3px 0 var(--gb-darkest);
+      color: var(--gb-darkest);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      font-family: inherit;
+    }
+
+    .diff-btn.hardcore-btn {
+      grid-column: 1 / -1;
+      border-style: double;
+      border-width: 4px;
+    }
+
+    .diff-btn:hover {
+      background: var(--gb-light);
+    }
+
+    .diff-btn.selected {
+      background: var(--gb-darkest);
+      color: var(--gb-lightest);
+      box-shadow: 3px 3px 0 var(--gb-dark);
+    }
+
+    .diff-btn.selected .diff-desc {
+      color: var(--gb-light);
+    }
+
+    .diff-name {
+      font-size: 0.88rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .diff-desc {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gb-dark);
+      line-height: 1.22;
+    }
+
+    .primary-btn {
+      min-height: 46px;
+      padding: 10px 22px;
+      border: 3px solid var(--gb-darkest);
+      background: var(--gb-darkest);
+      color: var(--gb-lightest);
+      box-shadow: 4px 4px 0 var(--gb-dark);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .primary-btn:hover {
+      background: var(--gb-dark);
+    }
+
+    .primary-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .secondary-btn {
+      min-height: 46px;
+      padding: 10px 16px;
+      border: 3px solid var(--gb-darkest);
+      background: var(--gb-mid);
+      color: var(--gb-darkest);
+      box-shadow: 4px 4px 0 var(--gb-darkest);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: var(--gb-light);
+    }
+
+    .secondary-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Fehler-Feedback */
+    .feedback-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--gb-darkest);
+      color: var(--gb-lightest);
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .feedback-word {
+      display: inline-block;
+      padding: 6px 16px;
+      background: var(--gb-mid);
+      border: 3px solid var(--gb-darkest);
+      box-shadow: 3px 3px 0 var(--gb-darkest);
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .feedback-explanation {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .feedback-rule {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--gb-dark);
+      line-height: 1.35;
+      margin-bottom: 14px;
+    }
+
+    /* Auswertung */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .result-box {
+      background: var(--gb-mid);
+      border: 3px solid var(--gb-darkest);
+      padding: 8px 6px;
+    }
+
+    .result-val {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--gb-darkest);
+    }
+
+    .result-lbl {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--gb-darkest);
+      margin-top: 2px;
+    }
+
+    .controls-hint {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--gb-dark);
+      margin-top: 8px;
+    }
+
+    .key-cap {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 2px solid var(--gb-darkest);
+      background: var(--gb-mid);
+      color: var(--gb-darkest);
+      font-weight: 900;
+    }
+
+    @media (max-width: 600px) {
+      .gb-frame { padding: 4px; }
+      .gb-bezel { padding: 6px; }
+      .hud { padding: 5px 6px; gap: 5px; }
+      .pixel-box { padding: 3px 6px; font-size: 0.78rem; }
+      .stat-label { display: none; }
+      .target-wordclass { font-size: 0.92rem; }
+      .card { padding: 12px; }
+      .bg-dragon-wrap { width: 88px; height: 70px; left: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="gb-frame">
+    <div class="gb-bezel">
+      <div class="gb-top-bar">
+        <div class="gb-led-group">
+          <span class="gb-led"></span>
+          <span>POWER</span>
+        </div>
+        <span>WORT-BOY · SEK I</span>
+      </div>
+
+      <div class="lcd-screen">
+        <!-- Top HUD -->
+        <header class="hud">
+          <div class="hud-group">
+            <div class="pixel-box" aria-label="Leben">
+              <div class="hearts" id="heartsDisplay"></div>
+            </div>
+            <div class="pixel-box" aria-label="Punkte">
+              <span class="stat-label">PTS</span>
+              <span id="scoreDisplay">0</span>
+            </div>
+            <div class="pixel-box" id="comboPill" style="display:none;" aria-label="Serie">
+              <span class="stat-label">SERIE</span>
+              <span id="comboDisplay">0x</span>
+            </div>
+          </div>
+
+          <div class="target-banner" id="targetBanner">
+            <span class="target-label" id="targetLabel">FANGE ALLE</span>
+            <span class="target-wordclass" id="targetDisplay">---</span>
+            <div class="switch-bar-track">
+              <div class="switch-bar-fill" id="switchBar"></div>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <div class="pixel-box" aria-label="Tempo">
+              <span class="stat-label">SPD</span>
+              <span id="speedDisplay">1.0x</span>
+            </div>
+            <button class="icon-btn" id="muteBtn" type="button" aria-label="Ton ein- oder ausschalten" title="Ton umschalten">
+              <svg id="soundOnIcon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
+                <rect x="2" y="6" width="3" height="4"/>
+                <rect x="5" y="4" width="2" height="8"/>
+                <rect x="7" y="2" width="2" height="12"/>
+                <rect x="11" y="5" width="1" height="6"/>
+                <rect x="13" y="3" width="1" height="10"/>
+              </svg>
+              <svg id="soundOffIcon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" style="display:none;">
+                <rect x="2" y="6" width="3" height="4"/>
+                <rect x="5" y="4" width="2" height="8"/>
+                <rect x="7" y="2" width="2" height="12"/>
+                <rect x="11" y="5" width="2" height="2"/>
+                <rect x="13" y="7" width="2" height="2"/>
+                <rect x="11" y="9" width="2" height="2"/>
+                <rect x="13" y="5" width="2" height="2"/>
+                <rect x="11" y="7" width="2" height="2"/>
+                <rect x="13" y="9" width="2" height="2"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Stage -->
+        <main class="stage-wrapper">
+          <div class="playfield" id="playfield">
+            <!-- Dekorative Pixel-Wolken -->
+            <svg class="pixel-cloud" style="top: 12%; left: 10%; width: 64px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+              <rect x="4" y="1" width="6" height="2"/><rect x="2" y="3" width="11" height="2"/><rect x="1" y="5" width="14" height="2"/>
+            </svg>
+            <svg class="pixel-cloud" style="top: 26%; right: 12%; width: 76px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+              <rect x="5" y="1" width="5" height="2"/><rect x="3" y="3" width="10" height="2"/><rect x="1" y="5" width="14" height="2"/>
+            </svg>
+            <svg class="pixel-cloud" style="top: 44%; left: 46%; width: 52px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+              <rect x="4" y="2" width="7" height="2"/><rect x="2" y="4" width="12" height="2"/>
+            </svg>
+
+            <!-- Hintergrund-Drache -->
+            <div class="bg-dragon-wrap" id="bgDragon"></div>
+            <div class="dragon-fx-layer" id="dragonFxLayer"></div>
+
+            <div class="fx-layer" id="fxLayer"></div>
+            <div class="ground-stripe"></div>
+
+            <div class="catcher" id="catcher">
+              <div class="catcher-inner">
+                <span class="catcher-label">FÄNGER</span>
+              </div>
+            </div>
+
+            <div class="switch-notice" id="switchNotice">
+              <div class="switch-notice-sub" id="switchNoticeSub">NEUE WORTART!</div>
+              <div class="switch-notice-main" id="switchNoticeText">NOMEN</div>
+            </div>
+          </div>
+
+          <!-- Titelscreen Overlay -->
+          <section class="overlay" id="titleOverlay">
+            <div class="card">
+              <h1 class="card-title">Wortartenfangen</h1>
+              <div class="title-stage" id="titleStage">
+                <div class="title-dragon-wrap" id="titleDragon"></div>
+                <div class="title-fx-layer" id="titleFxLayer"></div>
+              </div>
+              <p class="card-subtitle">
+                Fange die richtigen Wortarten aus der Luft und weiche allen anderen aus.
+              </p>
+              <button type="button" class="primary-btn" id="toMenuBtn">▶ Weiter zur Auswahl</button>
+            </div>
+          </section>
+
+          <!-- Schwierigkeitsauswahl Overlay -->
+          <section class="overlay hidden" id="startOverlay">
+            <div class="card">
+              <h2 class="card-title">Stufe wählen</h2>
+              <p class="card-subtitle">
+                Du hast 3 Leben. Die Fallgeschwindigkeit steigt laufend.
+              </p>
+
+              <div class="diff-grid" id="diffGrid">
+                <button type="button" class="diff-btn selected" data-diff="easy">
+                  <span class="diff-name">1. Einfach</span>
+                  <span class="diff-desc">Nomen, Verben</span>
+                </button>
+                <button type="button" class="diff-btn" data-diff="medium">
+                  <span class="diff-name">2. Mittel</span>
+                  <span class="diff-desc">Nomen, Verben, Adjektive</span>
+                </button>
+                <button type="button" class="diff-btn" data-diff="hard">
+                  <span class="diff-name">3. Schwer</span>
+                  <span class="diff-desc">Nomen, Verben, Adjektive, Pronomen</span>
+                </button>
+                <button type="button" class="diff-btn" data-diff="veryhard">
+                  <span class="diff-name">4. Sehr schwer</span>
+                  <span class="diff-desc">+ Präpositionen (5 Wortarten)</span>
+                </button>
+                <button type="button" class="diff-btn hardcore-btn" data-diff="hardcore">
+                  <span class="diff-name">5. Hardcore</span>
+                  <span class="diff-desc">Nomen, Verben, Adjektive, Pronomen, Präpositionen &amp; Konjunktionen</span>
+                </button>
+              </div>
+
+              <button type="button" class="primary-btn" id="startBtn">▶ Spiel starten</button>
+              <p class="controls-hint">
+                Steuerung: Pfeiltasten <span class="key-cap">←</span> und <span class="key-cap">→</span>
+              </p>
+            </div>
+          </section>
+
+          <!-- Mistake Feedback Overlay -->
+          <section class="overlay hidden" id="feedbackOverlay">
+            <div class="card">
+              <div class="feedback-badge" id="feedbackReason">FALSCH GEFANGEN</div>
+              <div>
+                <span class="feedback-word" id="feedbackWord">Wort</span>
+              </div>
+              <p class="feedback-explanation" id="feedbackExplanation"></p>
+              <p class="feedback-rule" id="feedbackRule"></p>
+              <button type="button" class="primary-btn" id="continueBtn">Weiter</button>
+            </div>
+          </section>
+
+          <!-- Game Over Overlay -->
+          <section class="overlay hidden" id="gameoverOverlay">
+            <div class="card">
+              <h2 class="card-title">GAME OVER</h2>
+              <p class="card-subtitle" id="gameoverSummary"></p>
+
+              <div class="result-grid">
+                <div class="result-box">
+                  <div class="result-val" id="resScore">0</div>
+                  <div class="result-lbl">Punkte</div>
+                </div>
+                <div class="result-box">
+                  <div class="result-val" id="resAccuracy">0%</div>
+                  <div class="result-lbl">Quote</div>
+                </div>
+                <div class="result-box">
+                  <div class="result-val" id="resBestCombo">0</div>
+                  <div class="result-lbl">Max Serie</div>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" class="primary-btn" id="restartBtn">Nochmal spielen</button>
+                <button type="button" class="secondary-btn" id="changeDiffBtn">Stufe wählen</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------
+         Pixel-Drache (Inline SVG)
+      ----------------------------- */
+      const DRAGON_SVG =
+        '<svg class="bg-dragon-svg" viewBox="0 0 28 22" shape-rendering="crispEdges">' +
+        // Flügel (dunkelgrün)
+        '<rect x="7" y="2" width="5" height="2" fill="#0f380f"/>' +
+        '<rect x="5" y="4" width="8" height="2" fill="#306230"/>' +
+        '<rect x="6" y="6" width="8" height="3" fill="#306230"/>' +
+        '<rect x="4" y="4" width="1" height="4" fill="#0f380f"/>' +
+        // Rückenzacken
+        '<rect x="13" y="4" width="2" height="2" fill="#0f380f"/>' +
+        '<rect x="11" y="7" width="2" height="2" fill="#0f380f"/>' +
+        '<rect x="8" y="10" width="2" height="2" fill="#0f380f"/>' +
+        // Schwanz
+        '<rect x="1" y="14" width="3" height="2" fill="#0f380f"/>' +
+        '<rect x="3" y="15" width="4" height="3" fill="#306230"/>' +
+        '<rect x="2" y="13" width="2" height="2" fill="#0f380f"/>' +
+        // Körper
+        '<rect x="7" y="10" width="9" height="8" fill="#306230"/>' +
+        '<rect x="6" y="11" width="1" height="6" fill="#0f380f"/>' +
+        '<rect x="16" y="11" width="1" height="6" fill="#0f380f"/>' +
+        // Bauch (hell)
+        '<rect x="11" y="12" width="5" height="5" fill="#9bbc0f"/>' +
+        '<rect x="12" y="14" width="3" height="1" fill="#306230"/>' +
+        '<rect x="12" y="16" width="3" height="1" fill="#306230"/>' +
+        // Hals & Kopf
+        '<rect x="14" y="6" width="5" height="5" fill="#306230"/>' +
+        '<rect x="16" y="4" width="8" height="5" fill="#306230"/>' +
+        '<rect x="16" y="3" width="6" height="1" fill="#0f380f"/>' +
+        // Hörner
+        '<rect x="15" y="1" width="2" height="3" fill="#0f380f"/>' +
+        '<rect x="18" y="2" width="2" height="2" fill="#0f380f"/>' +
+        // Schnauze & offenes Maul
+        '<rect x="23" y="5" width="4" height="2" fill="#306230"/>' +
+        '<rect x="24" y="4" width="3" height="1" fill="#0f380f"/>' +
+        '<rect x="23" y="7" width="3" height="2" fill="#0f380f"/>' +
+        '<rect x="21" y="9" width="5" height="2" fill="#306230"/>' +
+        '<rect x="24" y="7" width="1" height="1" fill="#f4fce3"/>' +
+        // Auge
+        '<rect x="19" y="5" width="2" height="2" fill="#f4fce3"/>' +
+        '<rect x="20" y="5" width="1" height="2" fill="#0f380f"/>' +
+        // Beine & Krallen
+        '<rect x="8" y="18" width="3" height="3" fill="#306230"/>' +
+        '<rect x="13" y="18" width="3" height="3" fill="#306230"/>' +
+        '<rect x="8" y="20" width="4" height="2" fill="#0f380f"/>' +
+        '<rect x="13" y="20" width="4" height="2" fill="#0f380f"/>' +
+        '</svg>';
+
+      /* -----------------------------
+         Bereinigter, grosser Wortpool (Schweizer Rechtschreibung)
+         Ohne doppeldeutige Wörter wie «gebraucht», «weiss», «während», «seit», «bis»
+      ----------------------------- */
+      const CATEGORIES = {
+        nomen: {
+          label: "Nomen",
+          singular: "ein Nomen",
+          rule: "Nomen (Namenwörter) schreibt man gross und sie können mit einem Artikel stehen (der, die, das).",
+          words: [
+            "Velo", "Tram", "Glace", "Bahnhof", "Schulreise", "Prüfung", "Rucksack", "Turnhalle",
+            "Freiheit", "Geduld", "Entscheidung", "Verantwortung", "Hoffnung", "Gesundheit", "Zukunft", "Ergebnis",
+            "Lösung", "Wahrheit", "Bergsee", "Pausenhof", "Fahrplan", "Klassenlager", "Gipfeli", "Erlebnis",
+            "Zufall", "Mut", "Einfluss", "Abenteuer", "Freundschaft", "Taschenlampe", "Sackgeld", "Wetter",
+            "Strasse", "Fussball", "Schlüssel", "Fenster", "Tastatur", "Bildschirm", "Bibliothek", "Werkstatt",
+            "Brücke", "Tunnel", "Gletscher", "Wasserfall", "Gewitter", "Sonnenaufgang", "Schatten", "Spiegel",
+            "Geheimnis", "Vertrauen", "Respekt", "Meinung", "Beweis", "Vorschlag", "Fortschritt", "Hindernis",
+            "Wettbewerb", "Training", "Mannschaft", "Trikot", "Schiedsrichter", "Sieg", "Niederlage", "Rekord",
+            "Instrument", "Melodie", "Rhythmus", "Konzert", "Bühne", "Publikum", "Applaus", "Mikrofon",
+            "Geschichte", "Kapitel", "Zeitung", "Artikel", "Überschrift", "Interview", "Bericht", "Tagebuch",
+            "Planung", "Aufgabe", "Übung", "Hausaufgabe", "Zeugnis", "Ferien", "Wochenende", "Feiertag",
+            "Bäckerei", "Apotheke", "Spital", "Polizei", "Feuerwehr", "Gemeinde", "Kanton", "Grenze",
+            "Flughafen", "Hafen", "Schiff", "Fähre", "Seilbahn", "Sesselbahn", "Wanderweg", "Gipfel",
+            "Richtung", "Kompass", "Landkarte", "Entfernung", "Geschwindigkeit", "Energie", "Strom", "Batterie",
+            "Werkzeug", "Hammer", "Schraube", "Maschine", "Roboter", "Rakete", "Planet", "Sternbild",
+            "Pflanze", "Wurzel", "Blüte", "Kastanie", "Eichhörnchen", "Fuchs", "Adler", "Schmetterling",
+            "Frühstück", "Mittagessen", "Abendessen", "Rezept", "Zutat", "Gewürz", "Pfanne", "Kühlschrank",
+            "Jacke", "Pullover", "Schuh", "Mütze", "Handschuh", "Brille", "Uhr", "Portemonnaie",
+            "Zimmer", "Küche", "Balkon", "Treppe", "Keller", "Dachboden", "Garten", "Zaun",
+            "Gespräch", "Diskussion", "Argument", "Antwort", "Frage", "Idee", "Fantasie", "Erinnerung"
+          ]
+        },
+        verben: {
+          label: "Verben",
+          singular: "ein Verb",
+          rule: "Verben (Tuwörter) beschreiben Tätigkeiten, Vorgänge oder Zustände und lassen sich konjugieren.",
+          words: [
+            "entscheiden", "beobachten", "erklären", "vergleichen", "sammeln", "schreiben", "diskutieren", "untersuchen",
+            "entdecken", "verstehen", "trainieren", "rechnen", "planen", "reagieren", "organisieren", "schweigen",
+            "schwimmen", "klettern", "fährt", "liest", "spricht", "bleibt", "hilft", "denkt",
+            "wächst", "nimmt", "trägt", "beginnt", "gewinnt", "verliert", "arbeitet", "glaubt",
+            "schliessen", "fliessen", "giessen", "grüssen", "messen", "vergessen", "verlassen", "stossen",
+            "zeichnen", "malen", "basteln", "bauen", "reparieren", "entwickeln", "programmieren", "speichern",
+            "suchen", "finden", "verstecken", "zeigen", "beweisen", "prüfen", "kontrollieren", "korrigieren",
+            "fragen", "antworten", "erzählen", "berichten", "flüstern", "rufen", "lachen", "lächeln",
+            "hören", "lauschen", "sehen", "schauen", "erkennen", "bemerken", "fühlen", "spüren",
+            "riechen", "schmecken", "kochen", "backen", "braten", "schneiden", "mischen", "probieren",
+            "laufen", "rennen", "springen", "hüpfen", "wandern", "reisen", "fliegen", "landen",
+            "starten", "bremsen", "lenken", "wenden", "überholen", "parkieren", "warten", "ankommen",
+            "öffnen", "drücken", "ziehen", "heben", "senken", "werfen", "fangen", "treffen",
+            "kaufen", "verkaufen", "bezahlen", "sparen", "tauschen", "leihen", "schenken", "bekommen",
+            "lernen", "üben", "wiederholen", "merken", "erinnern", "überlegen", "grübeln", "träumen",
+            "schlafen", "aufwachen", "aufstehen", "anziehen", "waschen", "putzen", "aufräumen", "ordnen",
+            "spielt", "singt", "tanzt", "lacht", "weint", "hofft", "wünscht", "braucht",
+            "kennt", "merkt", "kann", "darf", "muss", "soll", "will", "mag",
+            "kommt", "geht", "steht", "sitzt", "liegt", "hängt", "fällt", "steigt",
+            "schickt", "bringt", "holt", "stellt", "legt", "setzt", "wirft", "hält"
+          ]
+        },
+        adjektive: {
+          label: "Adjektive",
+          singular: "ein Adjektiv",
+          rule: "Adjektive (Wiewörter) beschreiben Eigenschaften und lassen sich meist steigern oder vor ein Nomen setzen.",
+          words: [
+            "schnell", "mutig", "riesig", "dunkel", "leise", "freundlich", "kompliziert", "zuverlässig",
+            "eisig", "sonnig", "gemütlich", "bequem", "geduldig", "wertvoll", "sorgfältig", "selbstständig",
+            "schwierig", "kreativ", "ehrlich", "neugierig", "grosszügig", "pünktlich", "nützlich", "empfindlich",
+            "sportlich", "ruhig", "frisch", "bunt", "tief", "selten", "deutlich", "wichtig",
+            "gross", "klein", "lang", "kurz", "breit", "schmal", "dick", "dünn",
+            "heiss", "warm", "kühl", "kalt", "nass", "feucht", "trocken", "windig",
+            "hell", "grell", "blass", "finster", "klar", "trüb", "sauber", "schmutzig",
+            "süss", "sauer", "salzig", "bitter", "scharf", "mild", "knusprig", "saftig",
+            "stark", "schwach", "schwer", "leicht", "hart", "weich", "glatt", "rau",
+            "jung", "alt", "modern", "antik", "neu", "robust", "kaputt", "stabil",
+            "fleissig", "faul", "klug", "schlau", "höflich", "frech", "stolz", "bescheiden",
+            "fröhlich", "traurig", "zornig", "nervös", "gelassen", "müde", "wach", "flink",
+            "teuer", "günstig", "sparsam", "knapp", "reichlich", "voll", "leer", "massiv",
+            "rund", "eckig", "spitz", "flach", "steil", "krumm", "gerade", "schief",
+            "lustig", "ernst", "witzig", "langweilig", "stürmisch", "neblig", "seltsam", "normal",
+            "echt", "falsch", "richtig", "genau", "ungenau", "sicher", "gefährlich", "harmlos",
+            "farbig", "schattig", "steinig", "sandig", "fremd", "felsig", "ähnlich", "verschieden",
+            "einfach", "komplex", "logisch", "praktisch", "behutsam", "achtsam", "aufmerksam", "vergesslich",
+            "spontan", "vorsichtig", "tapfer", "ängstlich", "hilfsbereit", "dankbar", "zufrieden", "ungeduldig",
+            "riesengross", "winzig", "uralt", "brandneu", "blitzschnell", "steinhart", "federleicht", "zuckersüss"
+          ]
+        },
+        pronomen: {
+          label: "Pronomen",
+          singular: "ein Pronomen",
+          rule: "Pronomen (Fürwörter) begleiten ein Nomen oder ersetzen es im Satz.",
+          words: [
+            "ich", "du", "er", "sie", "es", "wir", "ihr", "mir",
+            "dir", "ihm", "uns", "euch", "ihnen", "mich", "dich", "ihn",
+            "sich", "mein", "meine", "meiner", "meines", "meinem", "meinen", "dein",
+            "deine", "deiner", "deines", "deinem", "deinen", "seine", "seiner", "seines",
+            "seinem", "seinen", "ihre", "ihrer", "ihres", "ihrem", "ihren", "unser",
+            "unsere", "unserer", "unseres", "unserem", "unseren", "euer", "eure", "eurer",
+            "eures", "eurem", "euren", "dieser", "diese", "dieses", "diesem", "diesen",
+            "jener", "jene", "jenes", "jenem", "jenen", "solcher", "solche", "solches",
+            "solchem", "solchen", "derselbe", "dieselbe", "dasselbe", "demselben", "denselben", "derselben",
+            "derjenige", "diejenige", "dasjenige", "demjenigen", "denjenigen", "derjenigen", "jemand", "jemandem",
+            "jemanden", "jemandes", "niemand", "niemandem", "niemanden", "niemandes", "alle", "alles",
+            "allen", "aller", "allem", "manche", "mancher", "manches", "manchem", "manchen",
+            "etwas", "nichts", "man", "jeder", "jede", "jedes", "jedem", "jeden",
+            "jedermann", "einige", "einiger", "einiges", "einigem", "einigen", "mehrere", "mehrerer",
+            "mehreren", "etliche", "sämtliche", "irgendjemand", "irgendetwas", "irgendein", "irgendeine", "irgendwelche",
+            "keiner", "keine", "keines", "keinem", "keinen", "wer", "was", "wem",
+            "wen", "wessen", "welcher", "welche", "welches", "welchem", "welchen", "dessen",
+            "deren", "denen", "einander", "meins", "deins", "seins", "unsers", "eures",
+            "jeglicher", "jegliche", "jegliches", "beide", "beides", "beiden"
+          ]
+        },
+        praepositionen: {
+          label: "Präpositionen",
+          singular: "eine Präposition",
+          rule: "Präpositionen (Verhältniswörter) sind unveränderlich und zeigen z. B. Ort, Zeit, Grund oder Art an.",
+          words: [
+            "an", "auf", "aus", "ausser", "ausserhalb", "bei", "bezüglich", "binnen",
+            "diesseits", "durch", "entgegen", "entlang", "für", "gegen", "gegenüber", "gemäss",
+            "halber", "hinter", "in", "inklusive", "inmitten", "innerhalb", "jenseits", "längs",
+            "mangels", "mit", "mithilfe", "mittels", "nach", "neben", "nebst", "oberhalb",
+            "ohne", "samt", "seitens", "statt", "anstatt", "trotz", "über", "um",
+            "unter", "unterhalb", "vermöge", "von", "vor", "wegen", "zu", "zufolge",
+            "zugunsten", "zuliebe", "zuungunsten", "zuwider", "zwecks", "zwischen", "ab", "abzüglich",
+            "angesichts", "anhand", "anlässlich", "aufgrund", "anstelle", "aufseiten", "ausgangs", "ausschliesslich",
+            "beiderseits", "eingangs", "einschliesslich", "exklusive", "hinsichtlich", "infolge", "mitsamt", "rücksichtlich",
+            "vermittels", "vorbehaltlich", "zuzüglich", "unbeschadet", "umwillen", "vis-à-vis"
+          ]
+        },
+        konjunktionen: {
+          label: "Konjunktionen",
+          singular: "eine Konjunktion",
+          rule: "Konjunktionen (Bindewörter) verbinden Wörter, Satzglieder oder ganze Sätze miteinander.",
+          words: [
+            "und", "oder", "aber", "denn", "sondern", "doch", "jedoch", "weil",
+            "dass", "obwohl", "obgleich", "obschon", "wenngleich", "obzwar", "wenn", "falls",
+            "sofern", "sobald", "solange", "bevor", "ehe", "nachdem", "indem", "sodass",
+            "damit", "ob", "wohingegen", "wogegen", "wiewohl", "insofern", "insoweit", "zumal",
+            "sooft", "seitdem", "sowie", "beziehungsweise", "respektive", "weder", "entweder", "sowohl",
+            "als", "wie", "je", "desto", "umso", "solang", "wennschon", "indes", "indessen"
+          ]
+        }
+      };
+
+      const DIFFICULTIES = {
+        easy: {
+          name: "Einfach",
+          categories: ["nomen", "verben"]
+        },
+        medium: {
+          name: "Mittel",
+          categories: ["nomen", "verben", "adjektive"]
+        },
+        hard: {
+          name: "Schwer",
+          categories: ["nomen", "verben", "adjektive", "pronomen"]
+        },
+        veryhard: {
+          name: "Sehr schwer",
+          categories: ["nomen", "verben", "adjektive", "pronomen", "praepositionen"]
+        },
+        hardcore: {
+          name: "Hardcore",
+          categories: ["nomen", "verben", "adjektive", "pronomen", "praepositionen", "konjunktionen"]
+        }
+      };
+
+      /* -----------------------------
+         12 Runden-Texte & 12 Runden-Animationen
+      ----------------------------- */
+      const CELEBRATION_TEXTS = [
+        "GUT GEMACHT!",
+        "SAUBER GEFANGEN!",
+        "RUNDE GEMEISTERT!",
+        "STARK GEBLIEBEN!",
+        "VOLL IM FLOW!",
+        "ECHT TREFFSICHER!",
+        "KLASSE REAKTION!",
+        "WORTART GEKNACKT!",
+        "PERFEKT ABGERÄUMT!",
+        "NICHTS ANBRENNEN LASSEN!",
+        "TOP KONZENTRATION!",
+        "WEITER SO!"
+      ];
+
+      const CELEBRATION_ANIMS = [
+        "classicFireworks",
+        "confettiRain",
+        "catcherFountain",
+        "sideCannons",
+        "shockwaveRings",
+        "spiralVortex",
+        "rocketLaunch",
+        "starburstCross",
+        "glitterCascade",
+        "groundWave",
+        "diamondExplosion",
+        "doubleRingBurst"
+      ];
+
+      /* 5 verschiedene Feuerspuck-Animationen für den Drachen */
+      const DRAGON_BREATH_ANIMS = [
+        "flameStream",
+        "fireballVolley",
+        "smokeFireRings",
+        "skyArcRain",
+        "tripleFanBlast"
+      ];
+
+      /* -----------------------------
+         DOM-Elemente
+      ----------------------------- */
+      const playfield = document.getElementById("playfield");
+      const fxLayer = document.getElementById("fxLayer");
+      const dragonFxLayer = document.getElementById("dragonFxLayer");
+      const bgDragon = document.getElementById("bgDragon");
+      const titleDragon = document.getElementById("titleDragon");
+      const titleFxLayer = document.getElementById("titleFxLayer");
+      const titleStage = document.getElementById("titleStage");
+
+      const catcherEl = document.getElementById("catcher");
+      const heartsDisplay = document.getElementById("heartsDisplay");
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      const comboPill = document.getElementById("comboPill");
+      const comboDisplay = document.getElementById("comboDisplay");
+      const speedDisplay = document.getElementById("speedDisplay");
+      const targetBanner = document.getElementById("targetBanner");
+      const targetLabel = document.getElementById("targetLabel");
+      const targetDisplay = document.getElementById("targetDisplay");
+      const switchBar = document.getElementById("switchBar");
+      const switchNotice = document.getElementById("switchNotice");
+      const switchNoticeSub = document.getElementById("switchNoticeSub");
+      const switchNoticeText = document.getElementById("switchNoticeText");
+
+      const titleOverlay = document.getElementById("titleOverlay");
+      const toMenuBtn = document.getElementById("toMenuBtn");
+      const startOverlay = document.getElementById("startOverlay");
+      const diffGrid = document.getElementById("diffGrid");
+      const startBtn = document.getElementById("startBtn");
+
+      const feedbackOverlay = document.getElementById("feedbackOverlay");
+      const feedbackReason = document.getElementById("feedbackReason");
+      const feedbackWord = document.getElementById("feedbackWord");
+      const feedbackExplanation = document.getElementById("feedbackExplanation");
+      const feedbackRule = document.getElementById("feedbackRule");
+      const continueBtn = document.getElementById("continueBtn");
+
+      const gameoverOverlay = document.getElementById("gameoverOverlay");
+      const gameoverSummary = document.getElementById("gameoverSummary");
+      const resScore = document.getElementById("resScore");
+      const resAccuracy = document.getElementById("resAccuracy");
+      const resBestCombo = document.getElementById("resBestCombo");
+      const restartBtn = document.getElementById("restartBtn");
+      const changeDiffBtn = document.getElementById("changeDiffBtn");
+
+      const muteBtn = document.getElementById("muteBtn");
+      const soundOnIcon = document.getElementById("soundOnIcon");
+      const soundOffIcon = document.getElementById("soundOffIcon");
+
+      // Drachen-SVG einsetzen
+      bgDragon.innerHTML = DRAGON_SVG;
+      titleDragon.innerHTML = DRAGON_SVG;
+
+      /* -----------------------------
+         Web Audio API
+      ----------------------------- */
+      let audioCtx = null;
+      let isMuted = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playSmoothTone(freq, duration, type, volume, delay) {
+        if (isMuted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume || 0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playChipTone(freq, duration, type, volume, delay) {
+        if (isMuted) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + (delay || 0);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(volume || 0.07, now);
+        gain.gain.setValueAtTime(volume || 0.07, now + duration * 0.75);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.015);
+      }
+
+      function sfxCatchGood() {
+        playSmoothTone(587.33, 0.11, "triangle", 0.14, 0);
+        playSmoothTone(880, 0.16, "triangle", 0.14, 0.07);
+      }
+
+      function sfxMistake() {
+        playChipTone(196, 0.12, "square", 0.08, 0);
+        playChipTone(130.81, 0.22, "sawtooth", 0.08, 0.11);
+      }
+
+      function sfxRoundClear() {
+        playSmoothTone(523.25, 0.1, "triangle", 0.13, 0);
+        playSmoothTone(659.25, 0.1, "triangle", 0.13, 0.08);
+        playSmoothTone(783.99, 0.1, "triangle", 0.13, 0.16);
+        playSmoothTone(1046.5, 0.22, "triangle", 0.14, 0.24);
+      }
+
+      function sfxSwitch() {
+        playSmoothTone(440, 0.12, "sine", 0.1, 0);
+        playSmoothTone(554.37, 0.16, "sine", 0.1, 0.09);
+      }
+
+      function sfxGameOver() {
+        playChipTone(392, 0.13, "square", 0.07, 0);
+        playChipTone(349.23, 0.13, "square", 0.07, 0.13);
+        playChipTone(329.63, 0.13, "square", 0.07, 0.26);
+        playChipTone(261.63, 0.3, "square", 0.07, 0.39);
+      }
+
+      /* -----------------------------
+         Spielzustand
+      ----------------------------- */
+      let selectedDiff = "easy";
+      let gameState = "title"; // title | start | playing | celebrating | switching | feedback | gameover
+      let lives = 3;
+      let score = 0;
+      let combo = 0;
+      let bestCombo = 0;
+      let correctCount = 0;
+      let mistakeCount = 0;
+      let roundNumber = 1;
+
+      let activeCategories = [];
+      let targetCategory = "nomen";
+      let wordDecks = {};
+      let textDeck = [];
+      let animDeck = [];
+      let dragonAnimDeck = [];
+
+      let fieldW = 600;
+      let fieldH = 420;
+      let catcherW = 120;
+      let catcherH = 32;
+      let catcherX = 240;
+
+      const keys = { left: false, right: false };
+
+      let fallingWords = [];
+      let particles = [];
+      let rings = [];
+
+      let speedMultiplier = 1.0;
+      let elapsedPlayTime = 0;
+      let spawnTimer = 0;
+      let switchTimer = 0;
+      let roundTimerEnded = false;
+      const SWITCH_INTERVAL = 20;
+      let phaseTimer = 0;
+      let dragonBreathTimer = 6;
+
+      let lastFrameTime = 0;
+      let animFrameId = null;
+
+      /* -----------------------------
+         Hilfsfunktionen
+      ----------------------------- */
+      function shuffle(array) {
+        const arr = array.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function drawWordFromCategory(catKey) {
+        if (!wordDecks[catKey] || wordDecks[catKey].length === 0) {
+          wordDecks[catKey] = shuffle(CATEGORIES[catKey].words);
+        }
+        return wordDecks[catKey].pop();
+      }
+
+      function drawCelebrationText() {
+        if (textDeck.length === 0) textDeck = shuffle(CELEBRATION_TEXTS);
+        return textDeck.pop();
+      }
+
+      function drawCelebrationAnim() {
+        if (animDeck.length === 0) animDeck = shuffle(CELEBRATION_ANIMS);
+        return animDeck.pop();
+      }
+
+      function drawDragonAnim() {
+        if (dragonAnimDeck.length === 0) dragonAnimDeck = shuffle(DRAGON_BREATH_ANIMS);
+        return dragonAnimDeck.pop();
+      }
+
+      function measurePlayfield() {
+        const rect = playfield.getBoundingClientRect();
+        fieldW = Math.max(280, rect.width);
+        fieldH = Math.max(220, rect.height);
+        catcherW = Math.max(106, Math.min(136, Math.round(fieldW * 0.2)));
+        catcherEl.style.width = catcherW + "px";
+        catcherX = Math.max(0, Math.min(fieldW - catcherW, catcherX));
+        updateCatcherVisual();
+      }
+
+      function updateCatcherVisual() {
+        catcherEl.style.transform = "translate3d(" + Math.round(catcherX) + "px, 0, 0)";
+      }
+
+      /* Rote Pixel-Herzen */
+      function renderHearts() {
+        heartsDisplay.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+          const isLost = i >= lives;
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 11 10");
+          svg.setAttribute("class", "heart-svg" + (isLost ? " lost" : ""));
+          svg.innerHTML =
+            '<path fill="#0f380f" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>' +
+            '<path fill="#dc2626" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1V1z"/>' +
+            '<rect x="2" y="2" width="1" height="1" fill="#fecaca"/>' +
+            '<rect x="3" y="2" width="1" height="1" fill="#fca5a5"/>';
+          heartsDisplay.appendChild(svg);
+        }
+      }
+
+      function updateHUD() {
+        scoreDisplay.textContent = score;
+        speedDisplay.textContent = speedMultiplier.toFixed(1) + "x";
+        if (combo >= 2) {
+          comboPill.style.display = "flex";
+          comboDisplay.textContent = combo + "x";
+        } else {
+          comboPill.style.display = "none";
+        }
+        renderHearts();
+      }
+
+      function applyTargetCategory(catKey) {
+        targetCategory = catKey;
+        targetDisplay.textContent = CATEGORIES[catKey].label;
+        targetLabel.textContent = "FANGE ALLE";
+        targetBanner.classList.remove("finishing");
+      }
+
+      function clearAllFallingWords(fade) {
+        fallingWords.forEach(function (item) {
+          if (fade) {
+            item.el.classList.add("fade-out");
+            setTimeout(function () {
+              if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
+            }, 230);
+          } else {
+            if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
+          }
+        });
+        fallingWords = [];
+      }
+
+      function clearLowFallingWords() {
+        const threshold = fieldH * 0.5;
+        fallingWords = fallingWords.filter(function (item) {
+          if (item.y > threshold) {
+            if (item.el.parentNode) item.el.parentNode.removeChild(item.el);
+            return false;
+          }
+          return true;
+        });
+      }
+
+      function clearFx() {
+        particles.forEach(function (p) {
+          if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+        });
+        rings.forEach(function (r) {
+          if (r.el.parentNode) r.el.parentNode.removeChild(r.el);
+        });
+        particles = [];
+        rings = [];
+      }
+
+      function flashCatcher(cls) {
+        catcherEl.classList.remove("hit-good", "hit-bad");
+        void catcherEl.offsetWidth;
+        catcherEl.classList.add(cls);
+        setTimeout(function () {
+          catcherEl.classList.remove(cls);
+        }, 250);
+      }
+
+      function showFloatPop(text, x, y) {
+        const el = document.createElement("div");
+        el.className = "float-pop";
+        el.textContent = text;
+        el.style.left = Math.round(x) + "px";
+        el.style.top = Math.round(y) + "px";
+        playfield.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 620);
+      }
+
+      /* -----------------------------
+         Pixel-Partikel-System (Feuerwerk, Funken & Drachenfeuer)
+      ----------------------------- */
+      const FX_COLORS = ["#0f380f", "#306230", "#f4fce3", "#9bbc0f"];
+      const FIRE_COLORS = ["#ef4444", "#f97316", "#facc15", "#fef08a"];
+
+      function addParticle(opts) {
+        const container = opts.container || fxLayer;
+        const el = document.createElement("div");
+        el.className = "fx-particle";
+        const size = opts.size || 6;
+        el.style.width = size + "px";
+        el.style.height = (opts.height || size) + "px";
+        el.style.backgroundColor = opts.color || FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+        if (opts.border) {
+          el.style.border = "2px solid #0f380f";
+        }
+        el.style.opacity = "0";
+        container.appendChild(el);
+
+        particles.push({
+          el: el,
+          x: opts.x,
+          y: opts.y,
+          vx: opts.vx || 0,
+          vy: opts.vy || 0,
+          gravity: opts.gravity !== undefined ? opts.gravity : 260,
+          drag: opts.drag !== undefined ? opts.drag : 0.985,
+          life: opts.life || 0.9,
+          maxLife: opts.life || 0.9,
+          delay: opts.delay || 0,
+          blink: !!opts.blink,
+          maxAlpha: opts.maxAlpha !== undefined ? opts.maxAlpha : 1
+        });
+      }
+
+      function addRing(x, y, maxRadius, duration, color, delay, container) {
+        const el = document.createElement("div");
+        el.className = "fx-ring";
+        el.style.borderColor = color || "#0f380f";
+        el.style.opacity = "0";
+        (container || fxLayer).appendChild(el);
+
+        rings.push({
+          el: el,
+          x: x,
+          y: y,
+          maxRadius: maxRadius,
+          life: duration,
+          maxLife: duration,
+          delay: delay || 0
+        });
+      }
+
+      /* -----------------------------
+         5 verschiedene Feuerspuck-Animationen für den Drachen
+      ----------------------------- */
+      function triggerDragonFire(dragonEl, targetLayer, animName, alphaScale) {
+        const dRect = dragonEl.getBoundingClientRect();
+        const lRect = targetLayer.getBoundingClientRect();
+        if (dRect.width === 0 || lRect.width === 0) return;
+
+        // Position direkt vor dem Drachenmaul
+        const mouthX = (dRect.left - lRect.left) + dRect.width * 0.93;
+        const mouthY = (dRect.top - lRect.top) + dRect.height * 0.36;
+        const maxA = alphaScale !== undefined ? alphaScale : 0.85;
+
+        dragonEl.classList.add("breathing");
+        setTimeout(function () {
+          dragonEl.classList.remove("breathing");
+        }, 750);
+
+        if (animName === "flameStream") {
+          // 1. Klassischer, dichter Feuerstrahl nach rechts
+          for (let i = 0; i < 36; i++) {
+            const delay = i * 0.018;
+            const spreadY = (Math.random() - 0.5) * 44;
+            addParticle({
+              container: targetLayer,
+              x: mouthX,
+              y: mouthY + (Math.random() - 0.5) * 6,
+              vx: 195 + Math.random() * 145,
+              vy: spreadY,
+              gravity: -15,
+              drag: 0.97,
+              size: 7 + (i % 3) * 2,
+              color: FIRE_COLORS[i % FIRE_COLORS.length],
+              border: i % 4 === 0,
+              delay: delay,
+              life: 0.65 + Math.random() * 0.25,
+              maxAlpha: maxA
+            });
+          }
+        } else if (animName === "fireballVolley") {
+          // 2. 4 grosse, bogenförmige Feuerbälle mit Funkenschweif
+          for (let b = 0; b < 4; b++) {
+            const d = b * 0.16;
+            const bvx = 180 + b * 24;
+            const bvy = -(85 + b * 18);
+            addParticle({
+              container: targetLayer,
+              x: mouthX,
+              y: mouthY,
+              vx: bvx,
+              vy: bvy,
+              gravity: 210,
+              drag: 0.995,
+              size: 13,
+              color: "#ef4444",
+              border: true,
+              delay: d,
+              life: 1.05,
+              maxAlpha: maxA
+            });
+            for (let s = 0; s < 5; s++) {
+              addParticle({
+                container: targetLayer,
+                x: mouthX,
+                y: mouthY,
+                vx: bvx - 15 - Math.random() * 25,
+                vy: bvy + (Math.random() - 0.5) * 30,
+                gravity: 170,
+                size: 5,
+                color: s % 2 === 0 ? "#facc15" : "#f97316",
+                delay: d + 0.04 + s * 0.025,
+                life: 0.55,
+                maxAlpha: maxA
+              });
+            }
+          }
+        } else if (animName === "smokeFireRings") {
+          // 3. Ausdehnende Feuerringe + Glutpartikel
+          for (let r = 0; r < 4; r++) {
+            const rx = mouthX + 35 + r * 48;
+            const ry = mouthY - r * 12;
+            addRing(rx, ry, 24 + r * 8, 0.72, r % 2 === 0 ? "#ef4444" : "#f97316", r * 0.14, targetLayer);
+          }
+          for (let i = 0; i < 18; i++) {
+            addParticle({
+              container: targetLayer,
+              x: mouthX,
+              y: mouthY,
+              vx: 140 + Math.random() * 110,
+              vy: -25 + (Math.random() - 0.5) * 50,
+              gravity: 10,
+              size: 6,
+              color: FIRE_COLORS[i % FIRE_COLORS.length],
+              delay: i * 0.03,
+              life: 0.75,
+              blink: true,
+              maxAlpha: maxA
+            });
+          }
+        } else if (animName === "skyArcRain") {
+          // 4. Hoher Feuerbogen, der als Funkenregen herunterrieselt
+          for (let i = 0; i < 32; i++) {
+            const angle = -0.95 - Math.random() * 0.35;
+            const sp = 180 + Math.random() * 140;
+            addParticle({
+              container: targetLayer,
+              x: mouthX,
+              y: mouthY,
+              vx: Math.cos(angle) * sp + 80,
+              vy: Math.sin(angle) * sp,
+              gravity: 250,
+              drag: 0.985,
+              size: 6 + (i % 2) * 3,
+              color: FIRE_COLORS[i % FIRE_COLORS.length],
+              delay: i * 0.02,
+              life: 1.25,
+              blink: i % 3 === 0,
+              maxAlpha: maxA
+            });
+          }
+        } else {
+          // 5. tripleFanBlast: Dreifach-Fächerstoss (oben, Mitte, unten)
+          const fanAngles = [-0.42, -0.08, 0.24];
+          for (let burst = 0; burst < 3; burst++) {
+            const baseDelay = burst * 0.2;
+            fanAngles.forEach(function (ang) {
+              for (let k = 0; k < 4; k++) {
+                const sp = 175 + k * 28 + Math.random() * 25;
+                addParticle({
+                  container: targetLayer,
+                  x: mouthX,
+                  y: mouthY,
+                  vx: Math.cos(ang) * sp,
+                  vy: Math.sin(ang) * sp,
+                  gravity: 35,
+                  drag: 0.97,
+                  size: 8 - k,
+                  color: FIRE_COLORS[(burst + k) % FIRE_COLORS.length],
+                  border: k === 0,
+                  delay: baseDelay + k * 0.02,
+                  life: 0.65,
+                  maxAlpha: maxA
+                });
+              }
+            });
+          }
+        }
+      }
+
+      /* Funken-Burst direkt am Fänger bei richtigem Fang */
+      function spawnCatchSparks(cx, cy) {
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI + (Math.PI * (i + 0.5)) / count + (Math.random() - 0.5) * 0.25;
+          const speed = 90 + Math.random() * 140;
+          addParticle({
+            x: cx + (Math.random() - 0.5) * (catcherW * 0.6),
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 35,
+            gravity: 340,
+            size: i % 2 === 0 ? 6 : 4,
+            color: i % 3 === 0 ? "#f4fce3" : "#0f380f",
+            life: 0.42 + Math.random() * 0.16,
+            blink: true
+          });
+        }
+      }
+
+      /* 12 unterschiedliche Runden-Abschluss-Animationen */
+      function playCelebrationAnimation(animName) {
+        const cx = fieldW / 2;
+        const cy = fieldH * 0.42;
+
+        if (animName === "classicFireworks") {
+          const spots = [
+            { x: fieldW * 0.25, y: fieldH * 0.3, d: 0 },
+            { x: fieldW * 0.75, y: fieldH * 0.34, d: 0.28 },
+            { x: fieldW * 0.5, y: fieldH * 0.24, d: 0.55 }
+          ];
+          spots.forEach(function (s) {
+            for (let i = 0; i < 20; i++) {
+              const a = (Math.PI * 2 * i) / 20;
+              const sp = 95 + Math.random() * 90;
+              addParticle({
+                x: s.x, y: s.y,
+                vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                gravity: 160, size: 7, delay: s.d, life: 1.0,
+                color: i % 2 === 0 ? "#0f380f" : "#f4fce3", border: i % 2 !== 0
+              });
+            }
+          });
+        } else if (animName === "confettiRain") {
+          for (let i = 0; i < 48; i++) {
+            addParticle({
+              x: Math.random() * fieldW,
+              y: -10 - Math.random() * 60,
+              vx: (Math.random() - 0.5) * 70,
+              vy: 90 + Math.random() * 140,
+              gravity: 40, size: 8, height: 5,
+              delay: Math.random() * 0.45, life: 1.4,
+              color: FX_COLORS[i % FX_COLORS.length], border: true
+            });
+          }
+        } else if (animName === "catcherFountain") {
+          const originX = catcherX + catcherW / 2;
+          const originY = fieldH - 42;
+          for (let i = 0; i < 42; i++) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+            const sp = 210 + Math.random() * 170;
+            addParticle({
+              x: originX, y: originY,
+              vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp,
+              gravity: 340, size: 7, delay: i * 0.015, life: 1.25,
+              color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+            });
+          }
+        } else if (animName === "sideCannons") {
+          for (let i = 0; i < 24; i++) {
+            const spL = 190 + Math.random() * 150;
+            const aL = -0.35 - Math.random() * 0.7;
+            addParticle({
+              x: 8, y: fieldH * 0.75,
+              vx: Math.cos(aL) * spL, vy: Math.sin(aL) * spL,
+              gravity: 240, size: 7, delay: i * 0.015, life: 1.25,
+              color: i % 2 === 0 ? "#0f380f" : "#f4fce3"
+            });
+            const spR = 190 + Math.random() * 150;
+            const aR = Math.PI + 0.35 + Math.random() * 0.7;
+            addParticle({
+              x: fieldW - 8, y: fieldH * 0.75,
+              vx: Math.cos(aR) * spR, vy: Math.sin(aR) * spR,
+              gravity: 240, size: 7, delay: i * 0.015, life: 1.25,
+              color: i % 2 === 0 ? "#306230" : "#f4fce3"
+            });
+          }
+        } else if (animName === "shockwaveRings") {
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.45, 0.85, "#0f380f", 0);
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.55, 0.95, "#f4fce3", 0.2);
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.65, 1.05, "#306230", 0.4);
+          for (let i = 0; i < 24; i++) {
+            const a = (Math.PI * 2 * i) / 24;
+            addParticle({
+              x: cx, y: cy,
+              vx: Math.cos(a) * 165, vy: Math.sin(a) * 165,
+              gravity: 0, drag: 0.96, size: 6, life: 1.0,
+              color: "#0f380f", blink: true
+            });
+          }
+        } else if (animName === "spiralVortex") {
+          for (let i = 0; i < 44; i++) {
+            const a = i * 0.45;
+            const sp = 75 + i * 4.5;
+            addParticle({
+              x: cx, y: cy,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+              gravity: 20, drag: 0.97, size: 7, delay: i * 0.018, life: 1.0,
+              color: i % 3 === 0 ? "#f4fce3" : "#0f380f", border: i % 3 === 0
+            });
+          }
+        } else if (animName === "rocketLaunch") {
+          const xs = [fieldW * 0.2, fieldW * 0.5, fieldW * 0.8];
+          xs.forEach(function (rx, idx) {
+            const d = idx * 0.22;
+            for (let t = 0; t < 6; t++) {
+              addParticle({
+                x: rx, y: fieldH - 20 - t * 38,
+                vx: (Math.random() - 0.5) * 20, vy: -40,
+                gravity: 60, size: 5, delay: d + t * 0.04, life: 0.3,
+                color: "#306230"
+              });
+            }
+            for (let i = 0; i < 16; i++) {
+              const a = (Math.PI * 2 * i) / 16;
+              const sp = 85 + Math.random() * 80;
+              addParticle({
+                x: rx, y: fieldH * 0.26,
+                vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+                gravity: 180, size: 7, delay: d + 0.25, life: 0.95,
+                color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+              });
+            }
+          });
+        } else if (animName === "starburstCross") {
+          const angles = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI, (5 * Math.PI) / 4, (3 * Math.PI) / 2, (7 * Math.PI) / 4];
+          angles.forEach(function (a) {
+            for (let k = 1; k <= 6; k++) {
+              addParticle({
+                x: cx, y: cy,
+                vx: Math.cos(a) * (k * 44), vy: Math.sin(a) * (k * 44),
+                gravity: 35, drag: 0.96, size: 8, delay: k * 0.04, life: 1.05,
+                color: k % 2 === 0 ? "#f4fce3" : "#0f380f", border: true
+              });
+            }
+          });
+        } else if (animName === "glitterCascade") {
+          for (let i = 0; i < 52; i++) {
+            addParticle({
+              x: 20 + Math.random() * (fieldW - 40),
+              y: 20 + Math.random() * (fieldH - 60),
+              vx: (Math.random() - 0.5) * 24,
+              vy: -15 - Math.random() * 25,
+              gravity: 10, size: i % 3 === 0 ? 9 : 6,
+              delay: Math.random() * 0.7, life: 0.75,
+              color: i % 2 === 0 ? "#f4fce3" : "#0f380f", blink: true
+            });
+          }
+        } else if (animName === "groundWave") {
+          const cols = 16;
+          for (let i = 0; i < cols; i++) {
+            const px = (fieldW / (cols + 1)) * (i + 1);
+            for (let j = 0; j < 3; j++) {
+              addParticle({
+                x: px, y: fieldH - 18,
+                vx: (Math.random() - 0.5) * 30,
+                vy: -(190 + j * 55),
+                gravity: 290, size: 8, delay: i * 0.045, life: 1.1,
+                color: j === 0 ? "#0f380f" : "#f4fce3", border: j !== 0
+              });
+            }
+          }
+        } else if (animName === "diamondExplosion") {
+          const dirs = [
+            { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }
+          ];
+          for (let s = 0; s < 4; s++) {
+            const d1 = dirs[s];
+            const d2 = dirs[(s + 1) % 4];
+            for (let t = 0; t <= 8; t++) {
+              const frac = t / 8;
+              const vx = (d1.x * (1 - frac) + d2.x * frac) * 190;
+              const vy = (d1.y * (1 - frac) + d2.y * frac) * 190;
+              addParticle({
+                x: cx, y: cy, vx: vx, vy: vy,
+                gravity: 25, drag: 0.96, size: 7, life: 1.15,
+                color: t % 2 === 0 ? "#0f380f" : "#f4fce3", border: t % 2 !== 0
+              });
+            }
+          }
+        } else {
+          addRing(fieldW * 0.3, fieldH * 0.4, 110, 0.85, "#0f380f", 0);
+          addRing(fieldW * 0.7, fieldH * 0.4, 110, 0.85, "#0f380f", 0.25);
+          [fieldW * 0.3, fieldW * 0.7].forEach(function (rx, idx) {
+            for (let i = 0; i < 18; i++) {
+              const a = (Math.PI * 2 * i) / 18;
+              addParticle({
+                x: rx, y: fieldH * 0.4,
+                vx: Math.cos(a) * 135, vy: Math.sin(a) * 135,
+                gravity: 110, size: 7, delay: idx * 0.25, life: 1.0,
+                color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+              });
+            }
+          });
+        }
+      }
+
+      function updateFx(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.delay > 0) {
+            p.delay -= dt;
+            p.el.style.opacity = "0";
+            continue;
+          }
+          p.life -= dt;
+          if (p.life <= 0) {
+            if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vy += p.gravity * dt;
+          p.vx *= p.drag;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          let alpha = Math.min(1, p.life / (p.maxLife * 0.45)) * p.maxAlpha;
+          if (p.blink && Math.floor(p.life * 22) % 2 === 0) {
+            alpha *= 0.45;
+          }
+          p.el.style.opacity = alpha.toFixed(2);
+          p.el.style.transform = "translate3d(" + Math.round(p.x) + "px, " + Math.round(p.y) + "px, 0)";
+        }
+
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const r = rings[i];
+          if (r.delay > 0) {
+            r.delay -= dt;
+            continue;
+          }
+          r.life -= dt;
+          if (r.life <= 0) {
+            if (r.el.parentNode) r.el.parentNode.removeChild(r.el);
+            rings.splice(i, 1);
+            continue;
+          }
+          const progress = 1 - r.life / r.maxLife;
+          const size = Math.max(8, Math.round(r.maxRadius * 2 * progress));
+          r.el.style.width = size + "px";
+          r.el.style.height = size + "px";
+          r.el.style.opacity = ((1 - progress) * 0.85).toFixed(2);
+          r.el.style.transform =
+            "translate3d(" + Math.round(r.x - size / 2) + "px, " + Math.round(r.y - size / 2) + "px, 0)";
+        }
+      }
+
+      /* -----------------------------
+         Wörter erzeugen
+      ----------------------------- */
+      function spawnWord() {
+        const isTarget = Math.random() < 0.48;
+        let chosenCat = targetCategory;
+
+        if (!isTarget) {
+          const others = activeCategories.filter(function (c) {
+            return c !== targetCategory;
+          });
+          chosenCat = others[Math.floor(Math.random() * others.length)];
+        }
+
+        const wordText = drawWordFromCategory(chosenCat);
+        const chip = document.createElement("div");
+        chip.className = "word-chip";
+        chip.textContent = wordText;
+        chip.style.visibility = "hidden";
+        playfield.appendChild(chip);
+
+        const chipW = chip.offsetWidth;
+        const chipH = chip.offsetHeight;
+        const pad = 16;
+        const maxX = Math.max(pad, fieldW - chipW - pad);
+
+        let x = pad + Math.random() * (maxX - pad);
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const candidate = pad + Math.random() * (maxX - pad);
+          let overlaps = false;
+          for (let i = 0; i < fallingWords.length; i++) {
+            const fw = fallingWords[i];
+            if (fw.y < 90 && Math.abs(fw.x - candidate) < Math.max(fw.w, chipW) + 18) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (!overlaps) {
+            x = candidate;
+            break;
+          }
+        }
+
+        const startY = -chipH - 6;
+        chip.style.transform = "translate3d(" + Math.round(x) + "px, " + Math.round(startY) + "px, 0)";
+        chip.style.visibility = "visible";
+
+        const baseSpeed = fieldH * 0.1;
+        const variance = 0.93 + Math.random() * 0.14;
+
+        fallingWords.push({
+          el: chip,
+          text: wordText,
+          category: chosenCat,
+          x: x,
+          y: startY,
+          w: chipW,
+          h: chipH,
+          speed: baseSpeed * variance
+        });
+      }
+
+      /* -----------------------------
+         Rundenende (Feuerwerk) -> Wortart-Wechsel
+      ----------------------------- */
+      function hasRemainingTargetWords() {
+        for (let i = 0; i < fallingWords.length; i++) {
+          if (fallingWords[i].category === targetCategory) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function startRoundCelebration() {
+        clearAllFallingWords(true);
+        targetBanner.classList.remove("finishing");
+
+        gameState = "celebrating";
+        phaseTimer = 1.85;
+
+        const message = drawCelebrationText();
+        const anim = drawCelebrationAnim();
+
+        switchNoticeSub.textContent = "RUNDE " + roundNumber + " GESCHAFFT";
+        switchNoticeText.textContent = message;
+        switchNotice.classList.add("visible", "celebrate");
+
+        sfxRoundClear();
+        playCelebrationAnimation(anim);
+      }
+
+      function triggerCategorySwitch() {
+        roundNumber++;
+        const others = activeCategories.filter(function (c) {
+          return c !== targetCategory;
+        });
+        const nextCat = others[Math.floor(Math.random() * others.length)];
+        applyTargetCategory(nextCat);
+
+        gameState = "switching";
+        phaseTimer = 1.45;
+        switchTimer = SWITCH_INTERVAL;
+        roundTimerEnded = false;
+        switchBar.style.transform = "scaleX(1)";
+
+        switchNotice.classList.remove("celebrate");
+        switchNoticeSub.textContent = "NEUE WORTART!";
+        switchNoticeText.textContent = CATEGORIES[nextCat].label;
+        switchNotice.classList.add("visible");
+        sfxSwitch();
+      }
+
+      /* -----------------------------
+         Fehler & Rückmeldung
+      ----------------------------- */
+      function handleMistake(wordObj, reasonType) {
+        lives = Math.max(0, lives - 1);
+        mistakeCount++;
+        combo = 0;
+        keys.left = false;
+        keys.right = false;
+        updateHUD();
+        sfxMistake();
+        flashCatcher("hit-bad");
+
+        if (wordObj.el.parentNode) {
+          wordObj.el.parentNode.removeChild(wordObj.el);
+        }
+
+        gameState = "feedback";
+        const actualCat = CATEGORIES[wordObj.category];
+        const soughtCat = CATEGORIES[targetCategory];
+
+        feedbackWord.textContent = wordObj.text;
+
+        if (reasonType === "wrong_catch") {
+          feedbackReason.textContent = "FALSCH GEFANGEN";
+          feedbackExplanation.innerHTML =
+            "«" + wordObj.text + "» ist <u>" + actualCat.singular +
+            "</u> – gesucht waren aber <u>" + soughtCat.label + "</u>.";
+        } else {
+          feedbackReason.textContent = "RICHTIGES WORT VERPASST";
+          feedbackExplanation.innerHTML =
+            "«" + wordObj.text + "» ist <u>" + actualCat.singular +
+            "</u> und hätte aufgefangen werden müssen.";
+        }
+
+        feedbackRule.textContent = actualCat.rule;
+        continueBtn.textContent = lives > 0 ? "Weiter" : "Auswertung";
+        feedbackOverlay.classList.remove("hidden");
+      }
+
+      function showGameOver() {
+        gameState = "gameover";
+        keys.left = false;
+        keys.right = false;
+        clearAllFallingWords(false);
+        clearFx();
+        sfxGameOver();
+
+        const total = correctCount + mistakeCount;
+        const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+        resScore.textContent = score;
+        resAccuracy.textContent = accuracy + "%";
+        resBestCombo.textContent = bestCombo;
+
+        let summaryText = "Stufe: " + DIFFICULTIES[selectedDiff].name + " · Max Tempo: " + speedMultiplier.toFixed(1) + "x. ";
+        if (accuracy >= 85 && correctCount >= 12) {
+          summaryText += "Du erkennst die Wortarten auch bei höherem Tempo sehr sicher.";
+        } else if (accuracy >= 65) {
+          summaryText += "Gute Grundlage – achte beim nächsten Durchgang besonders auf knifflige Wörter.";
+        } else {
+          summaryText += "Starte noch eine Runde oder wähle zum Üben eine Stufe mit weniger Wortarten.";
+        }
+        gameoverSummary.textContent = summaryText;
+
+        gameoverOverlay.classList.remove("hidden");
+      }
+
+      /* -----------------------------
+         Haupt-Spielschleife
+      ----------------------------- */
+      function gameLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+        lastFrameTime = timestamp;
+
+        updateFx(dt);
+
+        if (gameState === "playing" || gameState === "celebrating" || gameState === "switching") {
+          const moveSpeed = Math.max(360, fieldW * 0.78);
+          if (keys.left && !keys.right) {
+            catcherX = Math.max(0, catcherX - moveSpeed * dt);
+            updateCatcherVisual();
+          } else if (keys.right && !keys.left) {
+            catcherX = Math.min(fieldW - catcherW, catcherX + moveSpeed * dt);
+            updateCatcherVisual();
+          }
+        }
+
+        if (gameState === "celebrating") {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) {
+            triggerCategorySwitch();
+          }
+        } else if (gameState === "switching") {
+          phaseTimer -= dt;
+          if (phaseTimer <= 0) {
+            switchNotice.classList.remove("visible", "celebrate");
+            gameState = "playing";
+            spawnTimer = 0.35;
+          }
+        } else if (gameState === "playing") {
+          elapsedPlayTime += dt;
+
+          // Hintergrund-Drache spuckt ab und zu Feuer (5 verschiedene Animationen)
+          dragonBreathTimer -= dt;
+          if (dragonBreathTimer <= 0) {
+            triggerDragonFire(bgDragon, dragonFxLayer, drawDragonAnim(), 0.72);
+            dragonBreathTimer = 6.5 + Math.random() * 5.0;
+          }
+
+          // Tempo steigt sanft und stetig bis 3.0x
+          speedMultiplier = Math.min(3.0, 1.0 + elapsedPlayTime * 0.013);
+          speedDisplay.textContent = speedMultiplier.toFixed(1) + "x";
+
+          // Wortart-Timer
+          if (!roundTimerEnded) {
+            switchTimer -= dt;
+            const ratio = Math.max(0, switchTimer / SWITCH_INTERVAL);
+            switchBar.style.transform = "scaleX(" + ratio + ")";
+
+            if (switchTimer <= 0) {
+              roundTimerEnded = true;
+              switchBar.style.transform = "scaleX(0)";
+              if (hasRemainingTargetWords()) {
+                targetLabel.textContent = "LETZTE FANGEN:";
+                targetBanner.classList.add("finishing");
+              }
+            } else {
+              spawnTimer -= dt;
+              if (spawnTimer <= 0) {
+                spawnWord();
+                const baseInterval = 2.25 / Math.pow(speedMultiplier, 0.75);
+                spawnTimer = Math.max(0.8, baseInterval);
+              }
+            }
+          }
+
+          // Fallende Wörter bewegen & Kollisionen prüfen
+          const catcherTop = fieldH - 14 - catcherH;
+          const catcherBottom = fieldH - 14;
+          const catcherLeft = catcherX;
+          const catcherRight = catcherX + catcherW;
+
+          for (let i = fallingWords.length - 1; i >= 0; i--) {
+            const fw = fallingWords[i];
+            fw.y += fw.speed * speedMultiplier * dt;
+            fw.el.style.transform = "translate3d(" + Math.round(fw.x) + "px, " + Math.round(fw.y) + "px, 0)";
+
+            const wordBottom = fw.y + fw.h;
+            const wordTop = fw.y;
+            const wordLeft = fw.x;
+            const wordRight = fw.x + fw.w;
+
+            const hitCatcher =
+              wordBottom >= catcherTop + 2 &&
+              wordTop <= catcherBottom - 2 &&
+              wordRight >= catcherLeft + 4 &&
+              wordLeft <= catcherRight - 4;
+
+            if (hitCatcher) {
+              fallingWords.splice(i, 1);
+              if (fw.category === targetCategory) {
+                if (fw.el.parentNode) fw.el.parentNode.removeChild(fw.el);
+                correctCount++;
+                combo++;
+                if (combo > bestCombo) bestCombo = combo;
+                const bonus = combo >= 5 ? 15 : (combo >= 3 ? 12 : 10);
+                score += bonus;
+                updateHUD();
+                sfxCatchGood();
+                flashCatcher("hit-good");
+                spawnCatchSparks(catcherX + catcherW / 2, catcherTop);
+                showFloatPop("+" + bonus, fw.x + fw.w / 2, catcherTop - 12);
+              } else {
+                handleMistake(fw, "wrong_catch");
+                break;
+              }
+              continue;
+            }
+
+            if (wordTop >= fieldH - 12) {
+              fallingWords.splice(i, 1);
+              if (fw.category === targetCategory) {
+                handleMistake(fw, "missed_target");
+                break;
+              } else {
+                if (fw.el.parentNode) fw.el.parentNode.removeChild(fw.el);
+              }
+            }
+          }
+
+          if (gameState === "playing" && roundTimerEnded && !hasRemainingTargetWords()) {
+            startRoundCelebration();
+          }
+        }
+
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      /* -----------------------------
+         Spiel starten / neustarten
+      ----------------------------- */
+      function startGame() {
+        ensureAudio();
+        measurePlayfield();
+        clearAllFallingWords(false);
+        clearFx();
+
+        activeCategories = DIFFICULTIES[selectedDiff].categories.slice();
+        wordDecks = {};
+        textDeck = [];
+        animDeck = [];
+        dragonAnimDeck = [];
+        lives = 3;
+        score = 0;
+        combo = 0;
+        bestCombo = 0;
+        correctCount = 0;
+        mistakeCount = 0;
+        roundNumber = 1;
+        speedMultiplier = 1.0;
+        elapsedPlayTime = 0;
+        spawnTimer = 0.5;
+        switchTimer = SWITCH_INTERVAL;
+        roundTimerEnded = false;
+        dragonBreathTimer = 5.0;
+        switchBar.style.transform = "scaleX(1)";
+        keys.left = false;
+        keys.right = false;
+
+        catcherX = Math.round((fieldW - catcherW) / 2);
+        updateCatcherVisual();
+
+        const firstCat = activeCategories[Math.floor(Math.random() * activeCategories.length)];
+        applyTargetCategory(firstCat);
+        updateHUD();
+
+        titleOverlay.classList.add("hidden");
+        startOverlay.classList.add("hidden");
+        feedbackOverlay.classList.add("hidden");
+        gameoverOverlay.classList.add("hidden");
+        switchNotice.classList.remove("visible", "celebrate");
+
+        gameState = "playing";
+        lastFrameTime = 0;
+      }
+
+      /* -----------------------------
+         Pfeiltasten-Steuerung
+      ----------------------------- */
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          keys.left = true;
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          keys.right = true;
+        }
+      });
+
+      window.addEventListener("keyup", function (e) {
+        if (e.key === "ArrowLeft") {
+          keys.left = false;
+        } else if (e.key === "ArrowRight") {
+          keys.right = false;
+        }
+      });
+
+      window.addEventListener("blur", function () {
+        keys.left = false;
+        keys.right = false;
+      });
+
+      /* -----------------------------
+         UI-Buttons
+      ----------------------------- */
+      toMenuBtn.addEventListener("click", function () {
+        ensureAudio();
+        clearFx();
+        titleOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        gameState = "start";
+      });
+
+      diffGrid.addEventListener("click", function (e) {
+        const btn = e.target.closest(".diff-btn");
+        if (!btn) return;
+        selectedDiff = btn.getAttribute("data-diff");
+        const all = diffGrid.querySelectorAll(".diff-btn");
+        all.forEach(function (b) {
+          b.classList.toggle("selected", b === btn);
+        });
+      });
+
+      startBtn.addEventListener("click", startGame);
+
+      continueBtn.addEventListener("click", function () {
+        feedbackOverlay.classList.add("hidden");
+        if (lives <= 0) {
+          showGameOver();
+        } else {
+          clearLowFallingWords();
+          spawnTimer = Math.max(spawnTimer, 0.7);
+          lastFrameTime = 0;
+          gameState = "playing";
+        }
+      });
+
+      restartBtn.addEventListener("click", startGame);
+
+      changeDiffBtn.addEventListener("click", function () {
+        gameoverOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        gameState = "start";
+      });
+
+      muteBtn.addEventListener("click", function () {
+        isMuted = !isMuted;
+        soundOnIcon.style.display = isMuted ? "none" : "block";
+        soundOffIcon.style.display = isMuted ? "block" : "none";
+      });
+
+      window.addEventListener("resize", measurePlayfield);
+
+      // Initialisierung & einmaliger Feuerstoss auf dem Titelbildschirm
+      renderHearts();
+      measurePlayfield();
+      animFrameId = requestAnimationFrame(gameLoop);
+
+      setTimeout(function () {
+        if (gameState === "title") {
+          triggerDragonFire(titleDragon, titleFxLayer, "flameStream", 0.95);
+        }
+      }, 450);
+    })();
+  </script>
+</body>
+</html>
