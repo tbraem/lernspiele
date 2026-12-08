@@ -6,10 +6,11 @@
   <title>Wortartenfangen</title>
   <style>
     :root {
-      /* Klassische Game-Boy-Farbpalette */
+      /* Standard-Palette (Grün / Nomen) */
       --gb-shell: #3b4237;
       --gb-bezel: #222720;
       --gb-lightest: #cadc9f;
+      --gb-sky-bottom: #b4c986;
       --gb-light: #9bbc0f;
       --gb-mid: #8bac0f;
       --gb-dark: #306230;
@@ -99,7 +100,8 @@
       background-color: var(--gb-lightest);
       border: 4px solid var(--gb-darkest);
       overflow: hidden;
-      box-shadow: inset 0 0 14px rgba(15, 56, 15, 0.25);
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.2);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
     /* Feines LCD-Pixelraster */
@@ -108,8 +110,8 @@
       position: absolute;
       inset: 0;
       background-image:
-        linear-gradient(rgba(15, 56, 15, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(15, 56, 15, 0.06) 1px, transparent 1px);
+        linear-gradient(rgba(0, 0, 0, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.055) 1px, transparent 1px);
       background-size: 4px 4px;
       pointer-events: none;
       z-index: 40;
@@ -126,6 +128,7 @@
       background: var(--gb-mid);
       border-bottom: 4px solid var(--gb-darkest);
       z-index: 20;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
     .hud-group {
@@ -145,6 +148,7 @@
       font-size: 0.85rem;
       font-weight: 700;
       white-space: nowrap;
+      color: var(--gb-darkest);
     }
 
     .stat-label {
@@ -241,6 +245,10 @@
       cursor: pointer;
     }
 
+    .icon-btn:hover {
+      background: var(--gb-flash);
+    }
+
     .icon-btn:active {
       transform: translate(2px, 2px);
       box-shadow: none;
@@ -259,7 +267,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: linear-gradient(180deg, #cadc9f 0%, #b4c986 82%, #8bac0f 82%, #8bac0f 100%);
+      background: linear-gradient(180deg, var(--gb-lightest) 0%, var(--gb-sky-bottom) 82%, var(--gb-mid) 82%, var(--gb-mid) 100%);
     }
 
     /* Hintergrund-Drache im Spiel */
@@ -343,7 +351,8 @@
     /* Dekorative Pixel-Wolken */
     .pixel-cloud {
       position: absolute;
-      opacity: 0.24;
+      opacity: 0.22;
+      color: var(--gb-darkest);
       pointer-events: none;
       z-index: 1;
     }
@@ -356,7 +365,7 @@
       padding: 7px 13px;
       background: var(--gb-lightest);
       border: 3px solid var(--gb-darkest);
-      box-shadow: 3px 3px 0 rgba(15, 56, 15, 0.55), inset 0 -3px 0 var(--gb-mid);
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35), inset 0 -3px 0 var(--gb-mid);
       color: var(--gb-darkest);
       font-size: 1rem;
       font-weight: 800;
@@ -372,15 +381,15 @@
       opacity: 0;
     }
 
-    /* Retro-Fänger */
+    /* Retro-Fänger (ohne Beschriftung) */
     .catcher {
       position: absolute;
       bottom: 14px;
       left: 0;
-      height: 32px;
+      height: 30px;
       background: var(--gb-darkest);
       border: 3px solid var(--gb-darkest);
-      box-shadow: 3px 3px 0 rgba(15, 56, 15, 0.45);
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -420,12 +429,13 @@
       transition: background-color 0.08s linear;
     }
 
-    .catcher-label {
-      font-size: 0.72rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--gb-lightest);
+    /* Dekorativer Pixel-Streifen im Fänger */
+    .catcher-inner::after {
+      content: "";
+      width: 60%;
+      height: 4px;
+      background: var(--gb-lightest);
+      opacity: 0.75;
     }
 
     .catcher.hit-good {
@@ -434,7 +444,7 @@
       box-shadow:
         0 0 0 3px var(--gb-flash),
         0 0 18px var(--gb-flash),
-        3px 3px 0 rgba(15, 56, 15, 0.5);
+        3px 3px 0 rgba(0, 0, 0, 0.35);
       animation: catcherPop 0.24s steps(4);
     }
 
@@ -448,8 +458,8 @@
       border-color: var(--gb-darkest);
     }
 
-    .catcher.hit-good .catcher-label {
-      color: var(--gb-darkest);
+    .catcher.hit-good .catcher-inner::after {
+      background: var(--gb-darkest);
     }
 
     @keyframes catcherPop {
@@ -469,8 +479,8 @@
       border-color: var(--gb-alert);
     }
 
-    .catcher.hit-bad .catcher-label {
-      color: var(--gb-alert);
+    .catcher.hit-bad .catcher-inner::after {
+      background: var(--gb-alert);
     }
 
     /* Punkte-Popup */
@@ -502,7 +512,7 @@
       color: var(--gb-lightest);
       border: 4px solid var(--gb-lightest);
       outline: 4px solid var(--gb-darkest);
-      box-shadow: 6px 6px 0 rgba(15, 56, 15, 0.5);
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
       padding: 14px 24px;
       text-align: center;
       z-index: 18;
@@ -553,7 +563,7 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(15, 56, 15, 0.8);
+      background: rgba(15, 23, 15, 0.76);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -573,6 +583,7 @@
       box-shadow: 6px 6px 0 var(--gb-darkest), inset 0 0 0 3px var(--gb-mid);
       padding: 16px 18px;
       text-align: center;
+      color: var(--gb-darkest);
     }
 
     .card-title {
@@ -597,7 +608,7 @@
       position: relative;
       width: 100%;
       height: 124px;
-      background: linear-gradient(180deg, #b4c986 0%, #9bbc0f 78%, #306230 78%, #306230 100%);
+      background: linear-gradient(180deg, var(--gb-sky-bottom) 0%, var(--gb-light) 78%, var(--gb-dark) 78%, var(--gb-dark) 100%);
       border: 3px solid var(--gb-darkest);
       box-shadow: inset 0 0 0 2px var(--gb-mid);
       margin: 10px 0 14px;
@@ -754,33 +765,48 @@
       font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .feedback-word {
       display: inline-block;
-      padding: 6px 16px;
+      padding: 5px 15px;
       background: var(--gb-mid);
       border: 3px solid var(--gb-darkest);
       box-shadow: 3px 3px 0 var(--gb-darkest);
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 900;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .feedback-explanation {
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 700;
-      line-height: 1.4;
-      margin-bottom: 6px;
+      line-height: 1.38;
+      margin-bottom: 10px;
     }
 
-    .feedback-rule {
-      font-size: 0.82rem;
+    .feedback-rules {
+      text-align: left;
+      background: var(--gb-flash);
+      border: 2px solid var(--gb-darkest);
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rule-item {
+      font-size: 0.8rem;
       font-weight: 700;
+      color: var(--gb-darkest);
+      line-height: 1.32;
+    }
+
+    .rule-item strong {
+      text-transform: uppercase;
       color: var(--gb-dark);
-      line-height: 1.35;
-      margin-bottom: 14px;
     }
 
     /* Auswertung */
@@ -900,6 +926,28 @@
                 <rect x="13" y="9" width="2" height="2"/>
               </svg>
             </button>
+            <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="Vollbild umschalten" title="Vollbild">
+              <svg id="fsEnterIcon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges">
+                <rect x="2" y="2" width="4" height="2"/>
+                <rect x="2" y="2" width="2" height="4"/>
+                <rect x="10" y="2" width="4" height="2"/>
+                <rect x="12" y="2" width="2" height="4"/>
+                <rect x="2" y="12" width="4" height="2"/>
+                <rect x="2" y="10" width="2" height="4"/>
+                <rect x="10" y="12" width="4" height="2"/>
+                <rect x="12" y="10" width="2" height="4"/>
+              </svg>
+              <svg id="fsExitIcon" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" style="display:none;">
+                <rect x="2" y="5" width="4" height="2"/>
+                <rect x="4" y="2" width="2" height="5"/>
+                <rect x="10" y="5" width="4" height="2"/>
+                <rect x="10" y="2" width="2" height="5"/>
+                <rect x="2" y="9" width="4" height="2"/>
+                <rect x="4" y="9" width="2" height="5"/>
+                <rect x="10" y="9" width="4" height="2"/>
+                <rect x="10" y="9" width="2" height="5"/>
+              </svg>
+            </button>
           </div>
         </header>
 
@@ -907,13 +955,13 @@
         <main class="stage-wrapper">
           <div class="playfield" id="playfield">
             <!-- Dekorative Pixel-Wolken -->
-            <svg class="pixel-cloud" style="top: 12%; left: 10%; width: 64px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+            <svg class="pixel-cloud" style="top: 12%; left: 10%; width: 64px;" viewBox="0 0 16 8" fill="currentColor" shape-rendering="crispEdges">
               <rect x="4" y="1" width="6" height="2"/><rect x="2" y="3" width="11" height="2"/><rect x="1" y="5" width="14" height="2"/>
             </svg>
-            <svg class="pixel-cloud" style="top: 26%; right: 12%; width: 76px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+            <svg class="pixel-cloud" style="top: 26%; right: 12%; width: 76px;" viewBox="0 0 16 8" fill="currentColor" shape-rendering="crispEdges">
               <rect x="5" y="1" width="5" height="2"/><rect x="3" y="3" width="10" height="2"/><rect x="1" y="5" width="14" height="2"/>
             </svg>
-            <svg class="pixel-cloud" style="top: 44%; left: 46%; width: 52px;" viewBox="0 0 16 8" fill="#0f380f" shape-rendering="crispEdges">
+            <svg class="pixel-cloud" style="top: 44%; left: 46%; width: 52px;" viewBox="0 0 16 8" fill="currentColor" shape-rendering="crispEdges">
               <rect x="4" y="2" width="7" height="2"/><rect x="2" y="4" width="12" height="2"/>
             </svg>
 
@@ -924,10 +972,9 @@
             <div class="fx-layer" id="fxLayer"></div>
             <div class="ground-stripe"></div>
 
+            <!-- Fänger ohne Beschriftung -->
             <div class="catcher" id="catcher">
-              <div class="catcher-inner">
-                <span class="catcher-label">FÄNGER</span>
-              </div>
+              <div class="catcher-inner"></div>
             </div>
 
             <div class="switch-notice" id="switchNotice">
@@ -997,7 +1044,7 @@
                 <span class="feedback-word" id="feedbackWord">Wort</span>
               </div>
               <p class="feedback-explanation" id="feedbackExplanation"></p>
-              <p class="feedback-rule" id="feedbackRule"></p>
+              <div class="feedback-rules" id="feedbackRule"></div>
               <button type="button" class="primary-btn" id="continueBtn">Weiter</button>
             </div>
           </section>
@@ -1043,44 +1090,34 @@
       ----------------------------- */
       const DRAGON_SVG =
         '<svg class="bg-dragon-svg" viewBox="0 0 28 22" shape-rendering="crispEdges">' +
-        // Flügel (dunkelgrün)
         '<rect x="7" y="2" width="5" height="2" fill="#0f380f"/>' +
         '<rect x="5" y="4" width="8" height="2" fill="#306230"/>' +
         '<rect x="6" y="6" width="8" height="3" fill="#306230"/>' +
         '<rect x="4" y="4" width="1" height="4" fill="#0f380f"/>' +
-        // Rückenzacken
         '<rect x="13" y="4" width="2" height="2" fill="#0f380f"/>' +
         '<rect x="11" y="7" width="2" height="2" fill="#0f380f"/>' +
         '<rect x="8" y="10" width="2" height="2" fill="#0f380f"/>' +
-        // Schwanz
         '<rect x="1" y="14" width="3" height="2" fill="#0f380f"/>' +
         '<rect x="3" y="15" width="4" height="3" fill="#306230"/>' +
         '<rect x="2" y="13" width="2" height="2" fill="#0f380f"/>' +
-        // Körper
         '<rect x="7" y="10" width="9" height="8" fill="#306230"/>' +
         '<rect x="6" y="11" width="1" height="6" fill="#0f380f"/>' +
         '<rect x="16" y="11" width="1" height="6" fill="#0f380f"/>' +
-        // Bauch (hell)
         '<rect x="11" y="12" width="5" height="5" fill="#9bbc0f"/>' +
         '<rect x="12" y="14" width="3" height="1" fill="#306230"/>' +
         '<rect x="12" y="16" width="3" height="1" fill="#306230"/>' +
-        // Hals & Kopf
         '<rect x="14" y="6" width="5" height="5" fill="#306230"/>' +
         '<rect x="16" y="4" width="8" height="5" fill="#306230"/>' +
         '<rect x="16" y="3" width="6" height="1" fill="#0f380f"/>' +
-        // Hörner
         '<rect x="15" y="1" width="2" height="3" fill="#0f380f"/>' +
         '<rect x="18" y="2" width="2" height="2" fill="#0f380f"/>' +
-        // Schnauze & offenes Maul
         '<rect x="23" y="5" width="4" height="2" fill="#306230"/>' +
         '<rect x="24" y="4" width="3" height="1" fill="#0f380f"/>' +
         '<rect x="23" y="7" width="3" height="2" fill="#0f380f"/>' +
         '<rect x="21" y="9" width="5" height="2" fill="#306230"/>' +
         '<rect x="24" y="7" width="1" height="1" fill="#f4fce3"/>' +
-        // Auge
         '<rect x="19" y="5" width="2" height="2" fill="#f4fce3"/>' +
         '<rect x="20" y="5" width="1" height="2" fill="#0f380f"/>' +
-        // Beine & Krallen
         '<rect x="8" y="18" width="3" height="3" fill="#306230"/>' +
         '<rect x="13" y="18" width="3" height="3" fill="#306230"/>' +
         '<rect x="8" y="20" width="4" height="2" fill="#0f380f"/>' +
@@ -1088,8 +1125,85 @@
         '</svg>';
 
       /* -----------------------------
+         Retro-Farbthemen pro Wortart
+      ----------------------------- */
+      const THEMES = {
+        nomen: {
+          // Grün
+          lightest: "#cadc9f",
+          skyBottom: "#b4c986",
+          light: "#9bbc0f",
+          mid: "#8bac0f",
+          dark: "#306230",
+          darkest: "#0f380f",
+          flash: "#f4fce3"
+        },
+        verben: {
+          // Gelb
+          lightest: "#fef3c7",
+          skyBottom: "#fde68a",
+          light: "#fde047",
+          mid: "#f0c929",
+          dark: "#854d0e",
+          darkest: "#422006",
+          flash: "#fffbeb"
+        },
+        adjektive: {
+          // Blau
+          lightest: "#dbeafe",
+          skyBottom: "#bfdbfe",
+          light: "#93c5fd",
+          mid: "#7cb3f9",
+          dark: "#1d4ed8",
+          darkest: "#172554",
+          flash: "#eff6ff"
+        },
+        pronomen: {
+          // Türkis
+          lightest: "#ccfbf1",
+          skyBottom: "#99f6e4",
+          light: "#5eead4",
+          mid: "#4ad8c4",
+          dark: "#115e59",
+          darkest: "#042f2e",
+          flash: "#f0fdfa"
+        },
+        praepositionen: {
+          // Rot
+          lightest: "#fee2e2",
+          skyBottom: "#fecaca",
+          light: "#fca5a5",
+          mid: "#f88b8b",
+          dark: "#991b1b",
+          darkest: "#450a0a",
+          flash: "#fef2f2"
+        },
+        konjunktionen: {
+          // Violett
+          lightest: "#f3e8ff",
+          skyBottom: "#e9d5ff",
+          light: "#d8b4fe",
+          mid: "#c698fc",
+          dark: "#6b21a8",
+          darkest: "#2e1065",
+          flash: "#faf5ff"
+        }
+      };
+
+      function applyTheme(catKey) {
+        const t = THEMES[catKey] || THEMES.nomen;
+        const root = document.documentElement.style;
+        root.setProperty("--gb-lightest", t.lightest);
+        root.setProperty("--gb-sky-bottom", t.skyBottom);
+        root.setProperty("--gb-light", t.light);
+        root.setProperty("--gb-mid", t.mid);
+        root.setProperty("--gb-dark", t.dark);
+        root.setProperty("--gb-darkest", t.darkest);
+        root.setProperty("--gb-flash", t.flash);
+      }
+
+      /* -----------------------------
          Bereinigter, grosser Wortpool (Schweizer Rechtschreibung)
-         Ohne doppeldeutige Wörter wie «gebraucht», «weiss», «während», «seit», «bis»
       ----------------------------- */
       const CATEGORIES = {
         nomen: {
@@ -1287,7 +1401,6 @@
         "doubleRingBurst"
       ];
 
-      /* 5 verschiedene Feuerspuck-Animationen für den Drachen */
       const DRAGON_BREATH_ANIMS = [
         "flameStream",
         "fireballVolley",
@@ -1305,7 +1418,6 @@
       const bgDragon = document.getElementById("bgDragon");
       const titleDragon = document.getElementById("titleDragon");
       const titleFxLayer = document.getElementById("titleFxLayer");
-      const titleStage = document.getElementById("titleStage");
 
       const catcherEl = document.getElementById("catcher");
       const heartsDisplay = document.getElementById("heartsDisplay");
@@ -1346,7 +1458,10 @@
       const soundOnIcon = document.getElementById("soundOnIcon");
       const soundOffIcon = document.getElementById("soundOffIcon");
 
-      // Drachen-SVG einsetzen
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      const fsEnterIcon = document.getElementById("fsEnterIcon");
+      const fsExitIcon = document.getElementById("fsExitIcon");
+
       bgDragon.innerHTML = DRAGON_SVG;
       titleDragon.innerHTML = DRAGON_SVG;
 
@@ -1443,7 +1558,7 @@
          Spielzustand
       ----------------------------- */
       let selectedDiff = "easy";
-      let gameState = "title"; // title | start | playing | celebrating | switching | feedback | gameover
+      let gameState = "title";
       let lives = 3;
       let score = 0;
       let combo = 0;
@@ -1462,7 +1577,7 @@
       let fieldW = 600;
       let fieldH = 420;
       let catcherW = 120;
-      let catcherH = 32;
+      let catcherH = 30;
       let catcherX = 240;
 
       const keys = { left: false, right: false };
@@ -1567,6 +1682,7 @@
         targetDisplay.textContent = CATEGORIES[catKey].label;
         targetLabel.textContent = "FANGE ALLE";
         targetBanner.classList.remove("finishing");
+        applyTheme(catKey);
       }
 
       function clearAllFallingWords(fade) {
@@ -1629,19 +1745,25 @@
       /* -----------------------------
          Pixel-Partikel-System (Feuerwerk, Funken & Drachenfeuer)
       ----------------------------- */
-      const FX_COLORS = ["#0f380f", "#306230", "#f4fce3", "#9bbc0f"];
       const FIRE_COLORS = ["#ef4444", "#f97316", "#facc15", "#fef08a"];
+
+      function getThemeFxColors() {
+        const t = THEMES[targetCategory] || THEMES.nomen;
+        return [t.darkest, t.dark, t.flash, t.light];
+      }
 
       function addParticle(opts) {
         const container = opts.container || fxLayer;
+        const t = THEMES[targetCategory] || THEMES.nomen;
+        const themeColors = getThemeFxColors();
         const el = document.createElement("div");
         el.className = "fx-particle";
         const size = opts.size || 6;
         el.style.width = size + "px";
         el.style.height = (opts.height || size) + "px";
-        el.style.backgroundColor = opts.color || FX_COLORS[Math.floor(Math.random() * FX_COLORS.length)];
+        el.style.backgroundColor = opts.color || themeColors[Math.floor(Math.random() * themeColors.length)];
         if (opts.border) {
-          el.style.border = "2px solid #0f380f";
+          el.style.border = "2px solid " + t.darkest;
         }
         el.style.opacity = "0";
         container.appendChild(el);
@@ -1663,9 +1785,10 @@
       }
 
       function addRing(x, y, maxRadius, duration, color, delay, container) {
+        const t = THEMES[targetCategory] || THEMES.nomen;
         const el = document.createElement("div");
         el.className = "fx-ring";
-        el.style.borderColor = color || "#0f380f";
+        el.style.borderColor = color || t.darkest;
         el.style.opacity = "0";
         (container || fxLayer).appendChild(el);
 
@@ -1680,15 +1803,12 @@
         });
       }
 
-      /* -----------------------------
-         5 verschiedene Feuerspuck-Animationen für den Drachen
-      ----------------------------- */
+      /* 5 verschiedene Feuerspuck-Animationen für den Drachen */
       function triggerDragonFire(dragonEl, targetLayer, animName, alphaScale) {
         const dRect = dragonEl.getBoundingClientRect();
         const lRect = targetLayer.getBoundingClientRect();
         if (dRect.width === 0 || lRect.width === 0) return;
 
-        // Position direkt vor dem Drachenmaul
         const mouthX = (dRect.left - lRect.left) + dRect.width * 0.93;
         const mouthY = (dRect.top - lRect.top) + dRect.height * 0.36;
         const maxA = alphaScale !== undefined ? alphaScale : 0.85;
@@ -1699,7 +1819,6 @@
         }, 750);
 
         if (animName === "flameStream") {
-          // 1. Klassischer, dichter Feuerstrahl nach rechts
           for (let i = 0; i < 36; i++) {
             const delay = i * 0.018;
             const spreadY = (Math.random() - 0.5) * 44;
@@ -1720,7 +1839,6 @@
             });
           }
         } else if (animName === "fireballVolley") {
-          // 2. 4 grosse, bogenförmige Feuerbälle mit Funkenschweif
           for (let b = 0; b < 4; b++) {
             const d = b * 0.16;
             const bvx = 180 + b * 24;
@@ -1757,7 +1875,6 @@
             }
           }
         } else if (animName === "smokeFireRings") {
-          // 3. Ausdehnende Feuerringe + Glutpartikel
           for (let r = 0; r < 4; r++) {
             const rx = mouthX + 35 + r * 48;
             const ry = mouthY - r * 12;
@@ -1780,7 +1897,6 @@
             });
           }
         } else if (animName === "skyArcRain") {
-          // 4. Hoher Feuerbogen, der als Funkenregen herunterrieselt
           for (let i = 0; i < 32; i++) {
             const angle = -0.95 - Math.random() * 0.35;
             const sp = 180 + Math.random() * 140;
@@ -1801,7 +1917,6 @@
             });
           }
         } else {
-          // 5. tripleFanBlast: Dreifach-Fächerstoss (oben, Mitte, unten)
           const fanAngles = [-0.42, -0.08, 0.24];
           for (let burst = 0; burst < 3; burst++) {
             const baseDelay = burst * 0.2;
@@ -1831,6 +1946,7 @@
 
       /* Funken-Burst direkt am Fänger bei richtigem Fang */
       function spawnCatchSparks(cx, cy) {
+        const t = THEMES[targetCategory] || THEMES.nomen;
         const count = 12;
         for (let i = 0; i < count; i++) {
           const angle = -Math.PI + (Math.PI * (i + 0.5)) / count + (Math.random() - 0.5) * 0.25;
@@ -1842,7 +1958,7 @@
             vy: Math.sin(angle) * speed - 35,
             gravity: 340,
             size: i % 2 === 0 ? 6 : 4,
-            color: i % 3 === 0 ? "#f4fce3" : "#0f380f",
+            color: i % 3 === 0 ? t.flash : t.darkest,
             life: 0.42 + Math.random() * 0.16,
             blink: true
           });
@@ -1851,6 +1967,8 @@
 
       /* 12 unterschiedliche Runden-Abschluss-Animationen */
       function playCelebrationAnimation(animName) {
+        const t = THEMES[targetCategory] || THEMES.nomen;
+        const themeColors = getThemeFxColors();
         const cx = fieldW / 2;
         const cy = fieldH * 0.42;
 
@@ -1868,7 +1986,7 @@
                 x: s.x, y: s.y,
                 vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
                 gravity: 160, size: 7, delay: s.d, life: 1.0,
-                color: i % 2 === 0 ? "#0f380f" : "#f4fce3", border: i % 2 !== 0
+                color: i % 2 === 0 ? t.darkest : t.flash, border: i % 2 !== 0
               });
             }
           });
@@ -1881,7 +1999,7 @@
               vy: 90 + Math.random() * 140,
               gravity: 40, size: 8, height: 5,
               delay: Math.random() * 0.45, life: 1.4,
-              color: FX_COLORS[i % FX_COLORS.length], border: true
+              color: themeColors[i % themeColors.length], border: true
             });
           }
         } else if (animName === "catcherFountain") {
@@ -1894,7 +2012,7 @@
               x: originX, y: originY,
               vx: Math.cos(angle) * sp, vy: Math.sin(angle) * sp,
               gravity: 340, size: 7, delay: i * 0.015, life: 1.25,
-              color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+              color: i % 2 === 0 ? t.flash : t.darkest, border: i % 2 === 0
             });
           }
         } else if (animName === "sideCannons") {
@@ -1905,7 +2023,7 @@
               x: 8, y: fieldH * 0.75,
               vx: Math.cos(aL) * spL, vy: Math.sin(aL) * spL,
               gravity: 240, size: 7, delay: i * 0.015, life: 1.25,
-              color: i % 2 === 0 ? "#0f380f" : "#f4fce3"
+              color: i % 2 === 0 ? t.darkest : t.flash
             });
             const spR = 190 + Math.random() * 150;
             const aR = Math.PI + 0.35 + Math.random() * 0.7;
@@ -1913,20 +2031,20 @@
               x: fieldW - 8, y: fieldH * 0.75,
               vx: Math.cos(aR) * spR, vy: Math.sin(aR) * spR,
               gravity: 240, size: 7, delay: i * 0.015, life: 1.25,
-              color: i % 2 === 0 ? "#306230" : "#f4fce3"
+              color: i % 2 === 0 ? t.dark : t.flash
             });
           }
         } else if (animName === "shockwaveRings") {
-          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.45, 0.85, "#0f380f", 0);
-          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.55, 0.95, "#f4fce3", 0.2);
-          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.65, 1.05, "#306230", 0.4);
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.45, 0.85, t.darkest, 0);
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.55, 0.95, t.flash, 0.2);
+          addRing(cx, cy, Math.min(fieldW, fieldH) * 0.65, 1.05, t.dark, 0.4);
           for (let i = 0; i < 24; i++) {
             const a = (Math.PI * 2 * i) / 24;
             addParticle({
               x: cx, y: cy,
               vx: Math.cos(a) * 165, vy: Math.sin(a) * 165,
               gravity: 0, drag: 0.96, size: 6, life: 1.0,
-              color: "#0f380f", blink: true
+              color: t.darkest, blink: true
             });
           }
         } else if (animName === "spiralVortex") {
@@ -1937,19 +2055,19 @@
               x: cx, y: cy,
               vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
               gravity: 20, drag: 0.97, size: 7, delay: i * 0.018, life: 1.0,
-              color: i % 3 === 0 ? "#f4fce3" : "#0f380f", border: i % 3 === 0
+              color: i % 3 === 0 ? t.flash : t.darkest, border: i % 3 === 0
             });
           }
         } else if (animName === "rocketLaunch") {
           const xs = [fieldW * 0.2, fieldW * 0.5, fieldW * 0.8];
           xs.forEach(function (rx, idx) {
             const d = idx * 0.22;
-            for (let t = 0; t < 6; t++) {
+            for (let k = 0; k < 6; k++) {
               addParticle({
-                x: rx, y: fieldH - 20 - t * 38,
+                x: rx, y: fieldH - 20 - k * 38,
                 vx: (Math.random() - 0.5) * 20, vy: -40,
-                gravity: 60, size: 5, delay: d + t * 0.04, life: 0.3,
-                color: "#306230"
+                gravity: 60, size: 5, delay: d + k * 0.04, life: 0.3,
+                color: t.dark
               });
             }
             for (let i = 0; i < 16; i++) {
@@ -1959,7 +2077,7 @@
                 x: rx, y: fieldH * 0.26,
                 vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
                 gravity: 180, size: 7, delay: d + 0.25, life: 0.95,
-                color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+                color: i % 2 === 0 ? t.flash : t.darkest, border: i % 2 === 0
               });
             }
           });
@@ -1971,7 +2089,7 @@
                 x: cx, y: cy,
                 vx: Math.cos(a) * (k * 44), vy: Math.sin(a) * (k * 44),
                 gravity: 35, drag: 0.96, size: 8, delay: k * 0.04, life: 1.05,
-                color: k % 2 === 0 ? "#f4fce3" : "#0f380f", border: true
+                color: k % 2 === 0 ? t.flash : t.darkest, border: true
               });
             }
           });
@@ -1984,7 +2102,7 @@
               vy: -15 - Math.random() * 25,
               gravity: 10, size: i % 3 === 0 ? 9 : 6,
               delay: Math.random() * 0.7, life: 0.75,
-              color: i % 2 === 0 ? "#f4fce3" : "#0f380f", blink: true
+              color: i % 2 === 0 ? t.flash : t.darkest, blink: true
             });
           }
         } else if (animName === "groundWave") {
@@ -1997,7 +2115,7 @@
                 vx: (Math.random() - 0.5) * 30,
                 vy: -(190 + j * 55),
                 gravity: 290, size: 8, delay: i * 0.045, life: 1.1,
-                color: j === 0 ? "#0f380f" : "#f4fce3", border: j !== 0
+                color: j === 0 ? t.darkest : t.flash, border: j !== 0
               });
             }
           }
@@ -2008,20 +2126,20 @@
           for (let s = 0; s < 4; s++) {
             const d1 = dirs[s];
             const d2 = dirs[(s + 1) % 4];
-            for (let t = 0; t <= 8; t++) {
-              const frac = t / 8;
+            for (let k = 0; k <= 8; k++) {
+              const frac = k / 8;
               const vx = (d1.x * (1 - frac) + d2.x * frac) * 190;
               const vy = (d1.y * (1 - frac) + d2.y * frac) * 190;
               addParticle({
                 x: cx, y: cy, vx: vx, vy: vy,
                 gravity: 25, drag: 0.96, size: 7, life: 1.15,
-                color: t % 2 === 0 ? "#0f380f" : "#f4fce3", border: t % 2 !== 0
+                color: k % 2 === 0 ? t.darkest : t.flash, border: k % 2 !== 0
               });
             }
           }
         } else {
-          addRing(fieldW * 0.3, fieldH * 0.4, 110, 0.85, "#0f380f", 0);
-          addRing(fieldW * 0.7, fieldH * 0.4, 110, 0.85, "#0f380f", 0.25);
+          addRing(fieldW * 0.3, fieldH * 0.4, 110, 0.85, t.darkest, 0);
+          addRing(fieldW * 0.7, fieldH * 0.4, 110, 0.85, t.darkest, 0.25);
           [fieldW * 0.3, fieldW * 0.7].forEach(function (rx, idx) {
             for (let i = 0; i < 18; i++) {
               const a = (Math.PI * 2 * i) / 18;
@@ -2029,7 +2147,7 @@
                 x: rx, y: fieldH * 0.4,
                 vx: Math.cos(a) * 135, vy: Math.sin(a) * 135,
                 gravity: 110, size: 7, delay: idx * 0.25, life: 1.0,
-                color: i % 2 === 0 ? "#f4fce3" : "#0f380f", border: i % 2 === 0
+                color: i % 2 === 0 ? t.flash : t.darkest, border: i % 2 === 0
               });
             }
           });
@@ -2199,7 +2317,7 @@
       }
 
       /* -----------------------------
-         Fehler & Rückmeldung
+         Fehler & Rückmeldung (mit Erklärung beider Wortarten)
       ----------------------------- */
       function handleMistake(wordObj, reasonType) {
         lives = Math.max(0, lives - 1);
@@ -2226,14 +2344,18 @@
           feedbackExplanation.innerHTML =
             "«" + wordObj.text + "» ist <u>" + actualCat.singular +
             "</u> – gesucht waren aber <u>" + soughtCat.label + "</u>.";
+          feedbackRule.innerHTML =
+            '<div class="rule-item"><strong>' + actualCat.label + ':</strong> ' + actualCat.rule + '</div>' +
+            '<div class="rule-item"><strong>' + soughtCat.label + ' (gesucht):</strong> ' + soughtCat.rule + '</div>';
         } else {
           feedbackReason.textContent = "RICHTIGES WORT VERPASST";
           feedbackExplanation.innerHTML =
             "«" + wordObj.text + "» ist <u>" + actualCat.singular +
             "</u> und hätte aufgefangen werden müssen.";
+          feedbackRule.innerHTML =
+            '<div class="rule-item"><strong>' + actualCat.label + ':</strong> ' + actualCat.rule + '</div>';
         }
 
-        feedbackRule.textContent = actualCat.rule;
         continueBtn.textContent = lives > 0 ? "Weiter" : "Auswertung";
         feedbackOverlay.classList.remove("hidden");
       }
@@ -2302,18 +2424,15 @@
         } else if (gameState === "playing") {
           elapsedPlayTime += dt;
 
-          // Hintergrund-Drache spuckt ab und zu Feuer (5 verschiedene Animationen)
           dragonBreathTimer -= dt;
           if (dragonBreathTimer <= 0) {
             triggerDragonFire(bgDragon, dragonFxLayer, drawDragonAnim(), 0.72);
             dragonBreathTimer = 6.5 + Math.random() * 5.0;
           }
 
-          // Tempo steigt sanft und stetig bis 3.0x
           speedMultiplier = Math.min(3.0, 1.0 + elapsedPlayTime * 0.013);
           speedDisplay.textContent = speedMultiplier.toFixed(1) + "x";
 
-          // Wortart-Timer
           if (!roundTimerEnded) {
             switchTimer -= dt;
             const ratio = Math.max(0, switchTimer / SWITCH_INTERVAL);
@@ -2336,7 +2455,6 @@
             }
           }
 
-          // Fallende Wörter bewegen & Kollisionen prüfen
           const catcherTop = fieldH - 14 - catcherH;
           const catcherBottom = fieldH - 14;
           const catcherLeft = catcherX;
@@ -2447,6 +2565,55 @@
       }
 
       /* -----------------------------
+         Vollbild-Funktion (mit Fallback für Notion-Embeds)
+      ----------------------------- */
+      function isFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenIcon() {
+        const fs = isFullscreen();
+        fsEnterIcon.style.display = fs ? "none" : "block";
+        fsExitIcon.style.display = fs ? "block" : "none";
+        fullscreenBtn.title = fs ? "Vollbild beenden" : "Vollbild";
+      }
+
+      fullscreenBtn.addEventListener("click", function () {
+        fullscreenBtn.blur();
+        if (isFullscreen()) {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exitFn) exitFn.call(document);
+        } else {
+          const el = document.documentElement;
+          const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (reqFn) {
+            try {
+              const res = reqFn.call(el);
+              if (res && typeof res.catch === "function") {
+                res.catch(function () {
+                  window.open(window.location.href, "_blank", "noopener");
+                });
+              }
+            } catch (err) {
+              window.open(window.location.href, "_blank", "noopener");
+            }
+          } else {
+            window.open(window.location.href, "_blank", "noopener");
+          }
+        }
+      });
+
+      document.addEventListener("fullscreenchange", function () {
+        updateFullscreenIcon();
+        setTimeout(measurePlayfield, 60);
+      });
+
+      document.addEventListener("webkitfullscreenchange", function () {
+        updateFullscreenIcon();
+        setTimeout(measurePlayfield, 60);
+      });
+
+      /* -----------------------------
          Pfeiltasten-Steuerung
       ----------------------------- */
       window.addEventListener("keydown", function (e) {
@@ -2512,10 +2679,12 @@
       changeDiffBtn.addEventListener("click", function () {
         gameoverOverlay.classList.add("hidden");
         startOverlay.classList.remove("hidden");
+        applyTheme("nomen");
         gameState = "start";
       });
 
       muteBtn.addEventListener("click", function () {
+        muteBtn.blur();
         isMuted = !isMuted;
         soundOnIcon.style.display = isMuted ? "none" : "block";
         soundOffIcon.style.display = isMuted ? "block" : "none";
@@ -2524,6 +2693,7 @@
       window.addEventListener("resize", measurePlayfield);
 
       // Initialisierung & einmaliger Feuerstoss auf dem Titelbildschirm
+      applyTheme("nomen");
       renderHearts();
       measurePlayfield();
       animFrameId = requestAnimationFrame(gameLoop);
